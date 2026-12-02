@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="N5 刷词" />
+  <meta name="theme-color" content="#3b5bdb" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>JLPT N5 日语单词刷词助手</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">N5</span>
+        <div class="brand-text">
+          <h1>日语 N5 刷单词</h1>
+          <p class="subtitle">JLPT N5 核心词汇 · 记忆曲线与多维刷词</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-view="dashboard" role="tab">
+          <span class="tab-icon">📊</span><span>总览</span>
+        </button>
+        <button class="nav-tab" data-view="quick" role="tab">
+          <span class="tab-icon">📱</span><span>速刷</span>
+        </button>
+        <button class="nav-tab" data-view="flashcard" role="tab">
+          <span class="tab-icon">🃏</span><span>卡片</span>
+        </button>
+        <button class="nav-tab" data-view="quiz" role="tab">
+          <span class="tab-icon">⚡</span><span>测验</span>
+        </button>
+        <button class="nav-tab" data-view="typing" role="tab">
+          <span class="tab-icon">⌨️</span><span>听写</span>
+        </button>
+        <button class="nav-tab" data-view="grammar" role="tab">
+          <span class="tab-icon">📐</span><span>语法</span>
+        </button>
+        <button class="nav-tab" data-view="book" role="tab">
+          <span class="tab-icon">📘</span><span>对策题</span>
+        </button>
+        <button class="nav-tab" data-view="wordbook" role="tab">
+          <span class="tab-icon">📖</span><span>词库</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-pip-mini" class="btn btn-sm btn-outline" title="开启置顶小窗 (悬浮在最上层)">📌 置顶小窗</button>
+        <button id="btn-speech-toggle" class="icon-btn" title="自动朗读开关">🔊</button>
+        <button id="btn-theme-toggle" class="icon-btn" title="切换深色/浅色主题">🌙</button>
+        <button id="btn-settings" class="icon-btn" title="设置与数据管理">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- 1. Dashboard View -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero-grid">
+          <div class="card hero-card">
+            <div class="hero-left">
+              <div class="greeting-tag">今日学习进度</div>
+              <h2 id="dash-greeting">开始今天的 N5 刷词吧！</h2>
+              <p class="hero-desc">
+                已掌握 <strong id="stat-mastered">0</strong> / <strong id="stat-total">0</strong> 个 N5 单词，
+                待复习 <strong id="stat-due">0</strong> 个，错题本 <strong id="stat-mistakes">0</strong> 个。
+              </p>
+              <div class="quick-actions">
+                <button class="btn btn-primary" data-start-mode="flashcard" data-scope="due">
+                  开始今日复习 (<span id="btn-due-count">0</span>)
+                </button>
+                <button class="btn btn-secondary" data-start-mode="flashcard" data-scope="new">
+                  学习新词
+                </button>
+                <button class="btn btn-outline" data-start-mode="quiz" data-scope="mistakes">
+                  专刷错题 (<span id="btn-mistake-count">0</span>)
+                </button>
+              </div>
+            </div>
+            <div class="hero-right">
+              <div class="ring-wrap">
+                <svg class="progress-ring" viewBox="0 0 120 120">
+                  <circle class="ring-bg" cx="60" cy="60" r="52" />
+                  <circle id="daily-ring-fill" class="ring-fill" cx="60" cy="60" r="52" />
+                </svg>
+                <div class="ring-center">
+                  <span id="stat-today-count" class="ring-num">0</span>
+                  <span class="ring-label">/ <span id="stat-daily-goal">30</span> 词</span>
+                </div>
+              </div>
+              <div class="streak-pill">🔥 连续学习 <strong id="stat-streak">0</strong> 天</div>
+            </div>
+          </div>
+
+          <div class="stats-mini-grid">
+            <div class="card stat-box">
+              <span class="stat-box-label">已掌握</span>
+              <span id="box-mastered" class="stat-box-val text-green">0</span>
+            </div>
+            <div class="card stat-box">
+              <span class="stat-box-label">学习中</span>
+              <span id="box-learning" class="stat-box-val text-blue">0</span>
+            </div>
+            <div class="card stat-box">
+              <span class="stat-box-label">未学习</span>
+              <span id="box-unseen" class="stat-box-val text-muted">0</span>
+            </div>
+            <div class="card stat-box">
+              <span class="stat-box-label">测验正确率</span>
+              <span id="box-accuracy" class="stat-box-val text-amber">--%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h3>按分类专项刷词</h3>
+          <span class="section-hint">点击任意分类直接开始卡片记忆</span>
+        </div>
+        <div id="category-grid" class="category-grid"></div>
+      </section>
+
+      <!-- 1.5 Quick Brush View (iOS / Mobile Optimized) -->
+      <section id="view-quick" class="view">
+        <div class="study-toolbar card quick-toolbar">
+          <div class="toolbar-group">
+            <select id="qk-category">
+              <option value="all">全部分类</option>
+            </select>
+            <button id="qk-order-btn" class="btn btn-sm btn-secondary">🆕 未学优先</button>
+            <button id="qk-auto-btn" class="btn btn-sm btn-outline" title="骑车/通勤自动听写磨耳朵：日语→中文→日语循环播放">🎧 磨耳朵</button>
+          </div>
+          <div class="toolbar-group">
+            <span id="qk-progress-pill" class="quiz-score-pill">已刷 0 / 0</span>
+          </div>
+        </div>
+
+        <div id="qk-card" class="card quick-card">
+          <div class="card-top-row">
+            <span id="qk-pos" class="pos-badge">动2</span>
+            <span id="qk-cat" class="cat-badge">日常动作</span>
+            <button id="qk-star-btn" class="star-btn" title="收藏">☆</button>
+          </div>
+
+          <div class="quick-word-area">
+            <div id="qk-kanji" class="quick-kanji">食べる</div>
+            <div id="qk-answer" class="quick-answer hidden">
+              <div class="quick-kana-pill">
+                <span id="qk-kana" class="quick-kana">たべる</span>
+                <span id="qk-romaji" class="quick-romaji">[taberu]</span>
+              </div>
+              <div id="qk-meaning" class="quick-meaning">吃</div>
+              <div id="qk-example" class="quick-example">朝ご飯を食べます。（吃早饭。）</div>
+            </div>
+          </div>
+
+          <div class="quick-hint" id="qk-hint">轻触卡片或左滑：朗读并显示假名与意思</div>
+        </div>
+
+        <div class="quick-controls">
+          <button id="qk-prev-btn" class="btn btn-outline quick-ctrl-btn">← 上一个</button>
+          <button id="qk-speak-btn" class="btn btn-secondary quick-ctrl-btn">🔊 再读一遍</button>
+          <button id="qk-next-btn" class="btn btn-primary quick-ctrl-btn">看意思 / 下一个 →</button>
+        </div>
+      </section>
+
+      <!-- 2. Flashcard View -->
+      <section id="view-flashcard" class="view">
+        <div class="study-toolbar card">
+          <div class="toolbar-group">
+            <label>范围：</label>
+            <select id="fc-scope">
+              <option value="smart">智能推荐 (复习+新词)</option>
+              <option value="due">仅待复习</option>
+              <option value="new">仅未学新词</option>
+              <option value="mistakes">错题本</option>
+              <option value="starred">收藏夹</option>
+              <option value="all">全部单词</option>
+            </select>
+            <select id="fc-category">
+              <option value="all">全部分类</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <label>正面显示：</label>
+            <select id="fc-front-mode">
+              <option value="kanji_kana">汉字 + 假名</option>
+              <option value="kanji_only">仅汉字 (考读音)</option>
+              <option value="kana_only">仅假名</option>
+              <option value="cn_only">仅中文 (考回忆)</option>
+            </select>
+            <button id="fc-restart" class="btn btn-sm btn-outline">重新洗牌</button>
+          </div>
+        </div>
+
+        <div class="session-progress-bar">
+          <div id="fc-progress-fill" class="session-progress-fill"></div>
+        </div>
+        <div class="session-meta">
+          <span id="fc-counter">0 / 0</span>
+          <span class="shortcut-hint">快捷键：空格翻面 · 1~4评分 · R朗读 · S收藏</span>
+        </div>
+
+        <div id="fc-stage" class="flashcard-stage">
+          <div id="flashcard" class="flashcard">
+            <div class="flashcard-face flashcard-front card">
+              <div class="card-top-row">
+                <span id="fc-pos" class="pos-badge">名词</span>
+                <span id="fc-cat-badge" class="cat-badge">日常</span>
+                <button id="fc-star-btn" class="star-btn" title="收藏 (S)">☆</button>
+              </div>
+              <div class="card-main-word">
+                <div id="fc-front-main" class="jp-main">日本語</div>
+                <div id="fc-front-sub" class="jp-sub">にほんご</div>
+              </div>
+              <div class="card-bottom-row">
+                <button id="fc-audio-btn" class="audio-pill" title="朗读 (R)">🔊 朗读发音</button>
+                <span class="flip-tip">点击卡片或按空格查看释义</span>
+              </div>
+            </div>
+
+            <div class="flashcard-face flashcard-back card">
+              <div class="card-top-row">
+                <span id="fc-back-pos" class="pos-badge">名词</span>
+                <div class="back-word-mini">
+                  <strong id="fc-back-kanji">日本語</strong>
+                  <span id="fc-back-kana">にほんご</span>
+                  <span id="fc-back-romaji" class="romaji-tag">[nihongo]</span>
+                </div>
+                <button id="fc-back-audio" class="icon-btn-sm" title="朗读 (R)">🔊</button>
+              </div>
+              <div class="card-meaning-box">
+                <div id="fc-meaning" class="cn-meaning">日语</div>
+              </div>
+              <div id="fc-example-box" class="example-box">
+                <div class="example-jp" id="fc-ex-jp">日本語を勉強します。</div>
+                <div class="example-kana" id="fc-ex-kana">にほんごをべんきょうします。</div>
+                <div class="example-cn" id="fc-ex-cn">学习日语。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="fc-rating-bar" class="rating-bar hidden">
+          <button class="rate-btn rate-again" data-rate="1">
+            <span class="rate-title">1 · 忘记</span>
+            <span class="rate-sub">加入错题 · 马上重来</span>
+          </button>
+          <button class="rate-btn rate-hard" data-rate="2">
+            <span class="rate-title">2 · 模糊</span>
+            <span class="rate-sub" id="rate-sub-2">12小时后</span>
+          </button>
+          <button class="rate-btn rate-good" data-rate="3">
+            <span class="rate-title">3 · 认识</span>
+            <span class="rate-sub" id="rate-sub-3">1天后</span>
+          </button>
+          <button class="rate-btn rate-easy" data-rate="4">
+            <span class="rate-title">4 · 熟练</span>
+            <span class="rate-sub" id="rate-sub-4">4天后</span>
+          </button>
+        </div>
+
+        <div id="fc-empty" class="empty-state card hidden">
+          <div class="empty-icon">🎉</div>
+          <h3>当前范围的单词已刷完！</h3>
+          <p>你可以切换范围（如“全部单词”或“学习新词”），或者前往四选一测验巩固。</p>
+          <button id="fc-empty-all" class="btn btn-primary">刷全部单词</button>
+        </div>
+      </section>
+
+      <!-- 3. Quiz View -->
+      <section id="view-quiz" class="view">
+        <div class="study-toolbar card">
+          <div class="toolbar-group">
+            <label>题型：</label>
+            <select id="qz-mode">
+              <option value="jp2cn">日译中 (看日文选中文)</option>
+              <option value="cn2jp">中译日 (看中文选日文)</option>
+              <option value="audio2cn">听音选义 (听发音选中文)</option>
+            </select>
+            <label>范围：</label>
+            <select id="qz-scope">
+              <option value="all">全部 N5 词汇</option>
+              <option value="learning">学习中 & 待复习</option>
+              <option value="mistakes">错题本专练</option>
+              <option value="starred">收藏夹</option>
+            </select>
+            <select id="qz-category">
+              <option value="all">全部分类</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <span class="quiz-score-pill">本轮：<strong id="qz-score">0</strong> / <strong id="qz-total">0</strong></span>
+            <button id="qz-restart" class="btn btn-sm btn-primary">新的一轮 (20题)</button>
+          </div>
+        </div>
+
+        <div id="qz-card" class="quiz-card card">
+          <div class="quiz-header">
+            <span id="qz-progress" class="pos-badge">第 1 / 20 题</span>
+            <button id="qz-audio-btn" class="audio-pill">🔊 朗读</button>
+          </div>
+          <div class="quiz-prompt">
+            <div id="qz-prompt-main" class="quiz-prompt-main">食べる</div>
+            <div id="qz-prompt-sub" class="quiz-prompt-sub">たべる</div>
+          </div>
+          <div id="qz-options" class="quiz-options"></div>
+          <div id="qz-feedback" class="quiz-feedback hidden"></div>
+        </div>
+
+        <div id="qz-summary" class="empty-state card hidden">
+          <div class="empty-icon">🏆</div>
+          <h3 id="qz-summary-title">本轮测验完成！</h3>
+          <p id="qz-summary-desc">正确率 0%</p>
+          <div class="quick-actions" style="justify-content:center;">
+            <button id="qz-retry-wrong" class="btn btn-outline hidden">重刷本轮错题</button>
+            <button id="qz-next-round" class="btn btn-primary">再来一轮</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Typing / Dictation View -->
+      <section id="view-typing" class="view">
+        <div class="study-toolbar card">
+          <div class="toolbar-group">
+            <label>模式：</label>
+            <select id="tp-mode">
+              <option value="cn2kana">看中文写假名</option>
+              <option value="kanji2kana">看汉字写假名</option>
+              <option value="audio2kana">听音写假名</option>
+            </select>
+            <select id="tp-scope">
+              <option value="all">全部 N5 词汇</option>
+              <option value="mistakes">错题本</option>
+              <option value="starred">收藏夹</option>
+            </select>
+            <select id="tp-category">
+              <option value="all">全部分类</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <span class="quiz-score-pill">连对：<strong id="tp-streak">0</strong></span>
+            <button id="tp-skip" class="btn btn-sm btn-outline">跳过此题</button>
+          </div>
+        </div>
+
+        <div class="quiz-card card">
+          <div class="quiz-header">
+            <span id="tp-pos" class="pos-badge">动词</span>
+            <button id="tp-audio-btn" class="audio-pill">🔊 听发音</button>
+          </div>
+          <div class="quiz-prompt">
+            <div id="tp-prompt-main" class="quiz-prompt-main">吃</div>
+            <div id="tp-prompt-sub" class="quiz-prompt-sub">请输入对应的假名（支持输入罗马音自动转假名）</div>
+          </div>
+          <form id="tp-form" class="typing-form">
+            <input id="tp-input" type="text" class="typing-input" placeholder="输入假名或罗马音，按回车提交..." autocomplete="off" />
+            <div class="typing-actions">
+              <button type="button" id="tp-hint-btn" class="btn btn-outline">💡 提示首字</button>
+              <button type="submit" class="btn btn-primary">检查答案</button>
+            </div>
+          </form>
+          <div id="tp-feedback" class="quiz-feedback hidden"></div>
+        </div>
+      </section>
+
+      <!-- 4.5 Grammar View (N5 / NAT-TEST 5Q) -->
+      <section id="view-grammar" class="view">
+        <div class="study-toolbar card">
+          <div class="toolbar-group">
+            <button id="gr-tab-study" class="btn btn-sm btn-primary">📚 语法条目</button>
+            <button id="gr-tab-quiz" class="btn btn-sm btn-outline">📝 5Q 仿真刷题</button>
+            <select id="gr-category">
+              <option value="all">全部分类</option>
+            </select>
+            <select id="gr-filter">
+              <option value="all">全部语法</option>
+              <option value="unmastered">未掌握</option>
+              <option value="mastered">已掌握</option>
+              <option value="mistakes">语法错题</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <span id="gr-stats-pill" class="quiz-score-pill">已掌握 0 / 0</span>
+          </div>
+        </div>
+
+        <!-- Sub-view A: Grammar Study Cards -->
+        <div id="gr-study-pane" class="grammar-list"></div>
+
+        <!-- Sub-view B: Grammar Exam Quiz -->
+        <div id="gr-quiz-pane" class="hidden">
+          <div id="gr-quiz-card" class="quiz-card card">
+            <div class="quiz-header">
+              <span id="gr-qz-progress" class="pos-badge">第 1 / 20 题</span>
+              <span id="gr-qz-cat" class="cat-badge">核心助词</span>
+              <span class="quiz-score-pill" style="margin-left:auto;">得分：<strong id="gr-qz-score">0</strong></span>
+            </div>
+            <div class="quiz-prompt">
+              <div id="gr-qz-question" class="grammar-qz-q">わたし（　　）ちゅうごくじんです。</div>
+              <div class="quiz-prompt-sub">请选择最适合填入括号内的语法选项</div>
+            </div>
+            <div id="gr-qz-options" class="quiz-options"></div>
+            <div id="gr-qz-feedback" class="quiz-feedback hidden"></div>
+            <div id="gr-qz-next-wrap" class="hidden" style="margin-top:14px;text-align:center;">
+              <button id="gr-qz-next-btn" class="btn btn-primary">下一题 →</button>
+            </div>
+          </div>
+
+          <div id="gr-quiz-summary" class="empty-state card hidden">
+            <div class="empty-icon">🎓</div>
+            <h3 id="gr-qz-sum-title">本轮语法测验完成！</h3>
+            <p id="gr-qz-sum-desc">正确率 0%</p>
+            <div class="quick-actions" style="justify-content:center;">
+              <button id="gr-qz-retry-wrong" class="btn btn-outline hidden">专刷本轮错题</button>
+              <button id="gr-qz-restart" class="btn btn-primary">再来一轮</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4.8 Book Question Bank View (《NAT-TEST 5级对策问题集》文字·词汇 & 语法 204题) -->
+      <section id="view-book" class="view">
+        <div class="study-toolbar card">
+          <div class="toolbar-group">
+            <select id="bk-section">
+              <option value="all">全部题型 (204题)</option>
+            </select>
+            <select id="bk-filter">
+              <option value="all">顺序刷全部</option>
+              <option value="unseen">仅刷未做</option>
+              <option value="mistakes">只刷错题</option>
+              <option value="shuffle">随机乱序</option>
+            </select>
+            <button id="bk-restart" class="btn btn-sm btn-primary">开始刷题</button>
+          </div>
+          <div class="toolbar-group">
+            <span id="bk-stats-pill" class="quiz-score-pill">已做 0 / 204 · 错题 0</span>
+            <a href="book-practice.html" target="_blank" class="btn btn-sm btn-outline" style="text-decoration:none;">📖 读解&听力分屏版</a>
+          </div>
+        </div>
+
+        <div id="bk-card" class="quiz-card card">
+          <div class="quiz-header">
+            <span id="bk-progress" class="pos-badge">第 1 / 204 题</span>
+            <span id="bk-sec-badge" class="cat-badge">文字·问题1 汉字读音 · 第1回</span>
+            <span class="quiz-score-pill" style="margin-left:auto;">本轮对：<strong id="bk-score">0</strong></span>
+          </div>
+          <div class="quiz-prompt">
+            <div id="bk-question" class="grammar-qz-q">加载中...</div>
+            <div class="quiz-prompt-sub" id="bk-sub-hint">选自《日本语 NAT-TEST 5级对策问题集》</div>
+          </div>
+          <div id="bk-options" class="quiz-options"></div>
+          <div id="bk-feedback" class="quiz-feedback hidden"></div>
+          <div id="bk-next-wrap" class="hidden" style="margin-top:14px;display:flex;justify-content:center;gap:10px;">
+            <button id="bk-prev-btn" class="btn btn-outline">← 上一题</button>
+            <button id="bk-next-btn" class="btn btn-primary">下一题 →</button>
+          </div>
+        </div>
+
+        <div id="bk-summary" class="empty-state card hidden">
+          <div class="empty-icon">🏆</div>
+          <h3 id="bk-sum-title">本轮对策题完成！</h3>
+          <p id="bk-sum-desc">正确率 0%</p>
+          <div class="quick-actions" style="justify-content:center;">
+            <button id="bk-retry-wrong" class="btn btn-outline hidden">专刷本轮错题</button>
+            <button id="bk-again" class="btn btn-primary">再来一轮</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Wordbook View -->
+      <section id="view-wordbook" class="view">
+        <div class="study-toolbar card wordbook-bar">
+          <input id="wb-search" type="search" class="search-input" placeholder="搜索汉字、假名、罗马音或中文释义..." />
+          <select id="wb-category">
+            <option value="all">全部分类</option>
+          </select>
+          <select id="wb-status">
+            <option value="all">全部状态</option>
+            <option value="unseen">未学习</option>
+            <option value="learning">学习中</option>
+            <option value="mastered">已掌握</option>
+            <option value="mistakes">错题本</option>
+            <option value="starred">已收藏</option>
+          </select>
+          <span id="wb-count" class="wb-count">共 0 词</span>
+        </div>
+
+        <div class="card table-card">
+          <table class="vocab-table">
+            <thead>
+              <tr>
+                <th style="width:44px;">★</th>
+                <th>单词 / 假名</th>
+                <th>罗马音</th>
+                <th>词性</th>
+                <th>中文释义</th>
+                <th>分类</th>
+                <th>状态</th>
+                <th style="width:60px;">发音</th>
+              </tr>
+            </thead>
+            <tbody id="wb-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mini Floating Widget (for ?mini=1 or PiP) -->
+  <div id="mini-widget" class="mini-widget hidden">
+    <div class="mini-header">
+      <span class="mini-badge">N5</span>
+      <select id="mini-scope" class="mini-select" title="刷词范围">
+        <option value="all">全部词库</option>
+        <option value="smart">智能推荐</option>
+        <option value="new">未学新词</option>
+        <option value="mistakes">错题本</option>
+        <option value="starred">收藏夹</option>
+      </select>
+      <div class="mini-header-right">
+        <button id="mini-auto-btn" class="mini-pill-btn" title="自动轮播开关">▶ 自动</button>
+        <button id="mini-star-btn" class="mini-icon-btn" title="收藏 (S)">☆</button>
+        <button id="mini-audio-btn" class="mini-icon-btn" title="重读 (Alt+R)">🔊</button>
+        <button id="mini-theme-btn" class="mini-icon-btn" title="切换深浅色">🌙</button>
+      </div>
+    </div>
+
+    <div id="mini-card-area" class="mini-body">
+      <div class="mini-word-row">
+        <span id="mini-kanji" class="mini-kanji">食べる</span>
+        <span id="mini-pos" class="mini-pos">动2</span>
+      </div>
+      <div id="mini-answer" class="mini-answer hidden">
+        <div id="mini-kana" class="mini-kana">たべる</div>
+        <div id="mini-meaning" class="mini-meaning">吃</div>
+        <div id="mini-example" class="mini-example">朝ご飯を食べます。</div>
+      </div>
+    </div>
+
+    <div class="mini-footer-hint">
+      <span id="mini-hint-text">全局快捷键 、 键（朗读并看释义 / 下一个）</span>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content card">
+      <div class="modal-header">
+        <h3>设置与学习数据</h3>
+        <button id="modal-close" class="icon-btn-sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <label for="set-daily-goal">每日目标单词数</label>
+          <input id="set-daily-goal" type="number" min="5" max="200" step="5" value="30" />
+        </div>
+        <div class="setting-row">
+          <label for="set-speech-rate">日语朗读语速</label>
+          <input id="set-speech-rate" type="range" min="0.6" max="1.3" step="0.1" value="0.9" />
+          <span id="set-speech-rate-val">0.9x</span>
+        </div>
+        <div class="setting-divider"></div>
+        <div class="setting-actions">
+          <button id="btn-export-data" class="btn btn-secondary">导出学习记录 (JSON)</button>
+          <label class="btn btn-outline file-label">
+            导入学习记录
+            <input id="btn-import-data" type="file" accept=".json" hidden />
+          </label>
+          <button id="btn-reset-data" class="btn btn-danger">重置所有进度</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vocab-data.js?v=12"></script>
+  <script src="grammar-data.js?v=12"></script>
+  <script src="book-questions.js?v=12"></script>
+  <script src="audio-map.js?v=12"></script>
+  <script src="app.js?v=12"></script>
+</body>
+</html>
