@@ -115,27 +115,72 @@
     saveState();
   }
 
-  // 3. Speech Playback: Local MP3 Pack (Web Audio API, iOS-native) + speechSynthesis fallback
+  // 3. Speech Playback: Local JP + CN MP3 Packs (Web Audio API, iOS-resume safe) + speechSynthesis fallback
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const AUDIO_MAP = window.N5_AUDIO_MAP || {};
+  const CN_AUDIO_MAP = window.N5_CN_AUDIO_MAP || {};
   let audioCtx = null;
   let currentSource = null;
-  let fullPackBuffer = null;
+  const fullPackBuffers = { ja: null, zh: null };
   const decodedAudioCache = new Map();
   const pendingAudioLoads = new Map();
   let speakTimer = null;
   let speakToken = 0;
 
-  function ensureAudioCtx() {
-    if (!audioCtx) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) audioCtx = new Ctx();
+  function unlockSilentAudio(ctx) {
+    try {
+      const b = ctx.createBuffer(1, 1, 22050);
+      const s = ctx.createBufferSource();
+      s.buffer = b;
+      s.connect(ctx.destination);
+      s.start(0);
+    } catch {}
+  }
+
+  function ensureAudioCtx(forceRecreate = false) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (forceRecreate && audioCtx) {
+      try { audioCtx.close(); } catch {}
+      audioCtx = null;
     }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
+    if (!audioCtx || audioCtx.state === "closed") {
+      audioCtx = new Ctx();
+    }
+    // Handles both "suspended" AND iOS Safari's "interrupted" state after returning from home screen
+    if (audioCtx.state !== "running") {
+      audioCtx.resume().then(() => {
+        if (audioCtx && audioCtx.state === "running") unlockSilentAudio(audioCtx);
+      }).catch(() => {});
+      unlockSilentAudio(audioCtx);
     }
     return audioCtx;
   }
+
+  // Automatically recover AudioContext when returning from home screen / app switcher on iOS
+  function handleAppResume() {
+    if (document.visibilityState === "hidden") return;
+    if (!audioCtx) return;
+    if (audioCtx.state !== "running") {
+      audioCtx.resume().catch(() => {
+        ensureAudioCtx(true);
+      });
+    }
+  }
+  document.addEventListener("visibilitychange", handleAppResume);
+  window.addEventListener("pageshow", handleAppResume);
+  window.addEventListener("focus", handleAppResume);
+  // First touch after returning from background re-unlocks iOS audio hardware immediately
+  const wakeOnGesture = () => {
+    if (audioCtx && audioCtx.state !== "running") {
+      audioCtx.resume().then(() => {
+        if (audioCtx && audioCtx.state !== "running") ensureAudioCtx(true);
+      }).catch(() => ensureAudioCtx(true));
+      unlockSilentAudio(audioCtx);
+    }
+  };
+  document.addEventListener("touchstart", wakeOnGesture, { passive: true, capture: true });
+  document.addEventListener("pointerdown", wakeOnGesture, { passive: true, capture: true });
 
   function stopCurrentAudio() {
     if (currentSource) {
@@ -185,21 +230,24 @@
     }
   }
 
-  function loadAudioBuffer(clean) {
-    if (!clean || !AUDIO_MAP[clean]) return Promise.resolve(null);
-    if (decodedAudioCache.has(clean)) return Promise.resolve(decodedAudioCache.get(clean));
-    if (pendingAudioLoads.has(clean)) return pendingAudioLoads.get(clean);
+  function loadAudioBuffer(clean, packKind = "ja") {
+    const map = packKind === "zh" ? CN_AUDIO_MAP : AUDIO_MAP;
+    const binUrl = packKind === "zh" ? "./audio-cn-pack.bin" : "./audio-pack.bin";
+    const cacheKey = `${packKind}:${clean}`;
+    if (!clean || !map[clean]) return Promise.resolve(null);
+    if (decodedAudioCache.has(cacheKey)) return Promise.resolve(decodedAudioCache.get(cacheKey));
+    if (pendingAudioLoads.has(cacheKey)) return pendingAudioLoads.get(cacheKey);
 
-    const [offset, len] = AUDIO_MAP[clean];
+    const [offset, len] = map[clean];
     const p = (async () => {
       try {
         const ctx = ensureAudioCtx();
         if (!ctx) return null;
         let sliceBuf;
-        if (fullPackBuffer) {
-          sliceBuf = fullPackBuffer.slice(offset, offset + len);
+        if (fullPackBuffers[packKind]) {
+          sliceBuf = fullPackBuffers[packKind].slice(offset, offset + len);
         } else {
-          const res = await fetch("./audio-pack.bin", {
+          const res = await fetch(binUrl, {
             headers: { Range: `bytes=${offset}-${offset + len - 1}` }
           });
           if (!res.ok) return null;
@@ -207,7 +255,7 @@
           if (res.status === 206 && raw.byteLength === len) {
             sliceBuf = raw;
           } else if (raw.byteLength >= offset + len) {
-            fullPackBuffer = raw;
+            fullPackBuffers[packKind] = raw;
             sliceBuf = raw.slice(offset, offset + len);
           } else {
             return null;
@@ -216,41 +264,60 @@
         const audioBuf = await new Promise((resolve, reject) => {
           ctx.decodeAudioData(sliceBuf.slice(0), resolve, reject);
         });
-        decodedAudioCache.set(clean, audioBuf);
+        decodedAudioCache.set(cacheKey, audioBuf);
         return audioBuf;
       } catch {
         return null;
       } finally {
-        pendingAudioLoads.delete(clean);
+        pendingAudioLoads.delete(cacheKey);
       }
     })();
 
-    pendingAudioLoads.set(clean, p);
+    pendingAudioLoads.set(cacheKey, p);
     return p;
   }
 
   function prefetchAudioList(words) {
     if (!window.location.protocol.startsWith("http")) return;
     words.forEach((w) => {
-      if (!w || !w.kana) return;
-      const clean = w.kana.split("/")[0].replace(/[（(].*?[）)]/g, "").trim();
-      if (AUDIO_MAP[clean] && !decodedAudioCache.has(clean) && !pendingAudioLoads.has(clean)) {
-        loadAudioBuffer(clean);
+      if (!w) return;
+      if (w.kana) {
+        const cleanJp = w.kana.split("/")[0].replace(/[（(].*?[）)]/g, "").trim();
+        if (AUDIO_MAP[cleanJp] && !decodedAudioCache.has(`ja:${cleanJp}`) && !pendingAudioLoads.has(`ja:${cleanJp}`)) {
+          loadAudioBuffer(cleanJp, "ja");
+        }
+      }
+      if (w.meaning) {
+        const cleanCn = w.meaning.split(/[；;，,]/)[0].replace(/[（(].*?[）)]/g, "").trim();
+        if (CN_AUDIO_MAP[cleanCn] && !decodedAudioCache.has(`zh:${cleanCn}`) && !pendingAudioLoads.has(`zh:${cleanCn}`)) {
+          loadAudioBuffer(cleanCn, "zh");
+        }
       }
     });
   }
 
-  async function playFromAudioPack(clean, onDone, myToken) {
-    const ctx = ensureAudioCtx();
-    if (!AUDIO_MAP[clean] || !ctx) return false;
-    const audioBuf = await loadAudioBuffer(clean);
+  async function playFromAudioPack(clean, packKind, onDone, myToken) {
+    let ctx = ensureAudioCtx();
+    const map = packKind === "zh" ? CN_AUDIO_MAP : AUDIO_MAP;
+    if (!map[clean] || !ctx) return false;
+    const audioBuf = await loadAudioBuffer(clean, packKind);
     if (!audioBuf) return false;
 
     if (speakToken !== myToken) return true;
+    // Ensure context is running right before starting playback (recovers from iOS interrupted state)
+    if (ctx.state !== "running") {
+      try { await ctx.resume(); } catch {}
+      if (ctx.state !== "running") {
+        ctx = ensureAudioCtx(true);
+        if (!ctx) return false;
+        try { await ctx.resume(); } catch {}
+      }
+    }
+
     stopCurrentAudio();
     const src = ctx.createBufferSource();
     src.buffer = audioBuf;
-    src.playbackRate.value = Math.max(0.75, Math.min(1.25, state.speechRate || 1.0));
+    src.playbackRate.value = packKind === "zh" ? 1.0 : Math.max(0.75, Math.min(1.25, state.speechRate || 1.0));
     src.connect(ctx.destination);
     currentSource = src;
     let finished = false;
@@ -276,14 +343,19 @@
     if (speakTimer) clearTimeout(speakTimer);
     speakToken += 1;
     const myToken = speakToken;
-    const clean = text.split("/")[0].replace(/[（(].*?[）)]/g, "").trim();
+    const clean = lang === "zh-CN"
+      ? text.split(/[；;，,]/)[0].replace(/[（(].*?[）)]/g, "").trim()
+      : text.split("/")[0].replace(/[（(].*?[）)]/g, "").trim();
 
     stopCurrentAudio();
 
+    const packKind = lang === "zh-CN" ? "zh" : "ja";
+    const map = packKind === "zh" ? CN_AUDIO_MAP : AUDIO_MAP;
+
     // Must unlock AudioContext synchronously inside user gesture on iOS
-    if (lang === "ja-JP" && AUDIO_MAP[clean] && window.location.protocol.startsWith("http")) {
+    if (map[clean] && window.location.protocol.startsWith("http")) {
       ensureAudioCtx();
-      playFromAudioPack(clean, onDone, myToken).then((ok) => {
+      playFromAudioPack(clean, packKind, onDone, myToken).then((ok) => {
         if (!ok && speakToken === myToken) {
           speakFallbackTTS(clean, lang, onDone, myToken);
         }
