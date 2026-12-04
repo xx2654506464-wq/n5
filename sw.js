@@ -1,14 +1,16 @@
-const CACHE_NAME = "jlpt-n5-vocab-v13";
+const CACHE_NAME = "jlpt-n5-vocab-v14";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
-  "./app.js?v=13",
-  "./vocab-data.js?v=13",
-  "./grammar-data.js?v=13",
-  "./book-questions.js?v=13",
-  "./audio-map.js?v=13",
-  "./audio-cn-map.js?v=13",
+  "./app.js?v=14",
+  "./vocab-data.js?v=14",
+  "./grammar-data.js?v=14",
+  "./book-questions.js?v=14",
+  "./number-data.js?v=14",
+  "./audio-map.js?v=14",
+  "./audio-cn-map.js?v=14",
+  "./audio-num-map.js?v=14",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"

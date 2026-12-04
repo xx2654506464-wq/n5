@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>NAT-TEST 5Q / JLPT N5 语法考前冲刺宝典</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 11mm 12mm 11mm 12mm;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Yu Gothic UI", "Meiryo", sans-serif;
+      color: #1e293b;
+      background: #ffffff;
+      font-size: 9pt;
+      line-height: 1.44;
+    }
+    .jp {
+      font-family: "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Microsoft YaHei", sans-serif;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    /* Cover Header */
+    .doc-header {
+      background: linear-gradient(135deg, #2f49b8 0%, #4c6ef5 100%);
+      color: #fff;
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .doc-header h1 {
+      font-size: 16.5pt;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 3px;
+    }
+    .doc-header p {
+      font-size: 8.8pt;
+      opacity: 0.92;
+    }
+    .doc-badge {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 8.5pt;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    /* Section Title */
+    .sec-title {
+      font-size: 11.2pt;
+      font-weight: 800;
+      color: #1d4ed8;
+      border-left: 4px solid #3b5bdb;
+      padding-left: 8px;
+      margin: 10px 0 6px;
+      page-break-after: avoid;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sec-sub {
+      font-size: 8.2pt;
+      font-weight: 500;
+      color: #64748b;
+    }
+
+    /* Cards & Boxes */
+    .tip-box {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      border-left: 4px solid #ea580c;
+      border-radius: 7px;
+      padding: 7px 10px;
+      margin: 7px 0 10px;
+      font-size: 8.6pt;
+      color: #7c2d12;
+      page-break-inside: avoid;
+    }
+    .tip-box strong { color: #c2410c; }
+
+    .blue-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #2563eb;
+      border-radius: 7px;
+      padding: 7px 10px;
+      margin: 7px 0 10px;
+      font-size: 8.6pt;
+      color: #1e3a8a;
+      page-break-inside: avoid;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 8.6pt;
+      page-break-inside: auto;
+    }
+    tr { page-break-inside: avoid; page-break-after: auto; }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+    }
+    td {
+      padding: 4.5px 7px;
+      border: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Pills & Tags */
+    .pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 7.6pt;
+      font-weight: 700;
+    }
+    .pill-blue { background: #dbeafe; color: #1d4ed8; }
+    .pill-orange { background: #ffedd5; color: #c2410c; }
+    .pill-green { background: #dcfce7; color: #15803d; }
+    .pill-purple { background: #f3e8ff; color: #7e22ce; }
+    .hl { color: #dc2626; font-weight: 700; }
+    .ex { color: #475569; font-size: 8.2pt; }
+
+    /* Grid layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .mini-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 9px;
+      background: #fff;
+      page-break-inside: avoid;
+    }
+    .mini-card h4 {
+      font-size: 9pt;
+      color: #1d4ed8;
+      margin-bottom: 3px;
+      border-bottom: 1px dashed #e2e8f0;
+      padding-bottom: 2px;
+    }
+    .mini-card ul {
+      padding-left: 14px;
+      font-size: 8.2pt;
+    }
+    .mini-card li { margin-bottom: 2px; }
+
+    .page-break { page-break-before: always; }
+
+    .trap-list {
+      columns: 2;
+      column-gap: 14px;
+      font-size: 8.4pt;
+    }
+    .trap-item {
+      break-inside: avoid;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 7px;
+      padding: 6px 9px;
+      margin-bottom: 7px;
+    }
+    .trap-num {
+      display: inline-block;
+      background: #dc2626;
+      color: #fff;
+      font-size: 7.4pt;
+      font-weight: 800;
+      width: 16px;
+      height: 16px;
+      line-height: 16px;
+      text-align: center;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="doc-header">
+    <div>
+      <h1>NAT-TEST 5Q / JLPT N5 语法考前冲刺宝典</h1>
+      <p>依据 NAT-TEST 5级官方大纲 + 《日本语 NAT-TEST 5级对策问题集》高频真题精编</p>
+    </div>
+    <div class="doc-badge">6 大核心模块<br/>考前 30 分钟速览</div>
+  </div>
+
+  <!-- MODULE 1 -->
+  <div class="sec-title">一、四大词类变形速查表 <span class="sec-sub">（所有句型的基础，先记住这 2 张表！）</span></div>
+
+  <div class="blue-box">
+    <strong>动词 3 类速判法：</strong>
+    ① <strong>动3（变格）</strong>只有 2 个：<span class="jp">来る（くる）</span>、<span class="jp">する</span>（及 勉強する 等）。
+    ② <strong>动2（一段）</strong>：以「<span class="jp">る</span>」结尾，且前一个假名在 <strong>い段或え段</strong>（如 <span class="jp">食べる・見る・起きる・寝る</span>）。
+    ③ <strong>动1（五段）</strong>：其余全部动词。<br/>
+    <span class="hl">⚠️ 5Q 必背“伪一段”特例（长得很像动2，实际是动1！）：</span>
+    <span class="jp">帰る（かえる）、入る（はいる）、切る（きる）、走る（はしる）、知る（しる）、要る（いる）</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:16%;">变形名称</th>
+        <th style="width:28%;">动1（五段）规则</th>
+        <th style="width:22%;">动2（一段）规则</th>
+        <th style="width:18%;">动3（来る/する）</th>
+        <th style="width:16%;">常用句型</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>ます形</strong><br/><span class="ex">敬体</span></td>
+        <td>词尾 う段 → <strong>い段</strong> + ます<br/><span class="ex">書く→書きます / 飲む→飲みます</span></td>
+        <td>去 る + ます<br/><span class="ex">食べる→食べます</span></td>
+        <td>来る→<span class="hl">来（き）ます</span><br/>する→します</td>
+        <td>～ましょう / ～たい / ～ながら / ～に行きます</td>
+      </tr>
+      <tr>
+        <td><strong>て形 / た形</strong><br/><span class="ex">连接 / 过去</span></td>
+        <td>
+          <strong>う・つ・る → って</strong>（買って・立って）<br/>
+          <strong>ぶ・む・ぬ → んで</strong>（飲んで・住んで）<br/>
+          <strong>く → いて</strong>（書いて）<span class="hl">★行く→行って</span><br/>
+          <strong>ぐ → いで</strong>（泳いで） / <strong>す → して</strong>（話して）
+        </td>
+        <td>去 る + て / た<br/><span class="ex">食べる→食べて/食べた<br/>寝る→寝て/寝た</span></td>
+        <td>来る→<span class="hl">来（き）て/た</span><br/>する→して/した</td>
+        <td>～てください / ～ている / ～てもいい / ～たことがある / ～たり</td>
+      </tr>
+      <tr>
+        <td><strong>ない形</strong><br/><span class="ex">简体否定</span></td>
+        <td>词尾 う段 → <strong>あ段</strong> + ない<br/><span class="hl">★以 う 结尾变 わ</span>（買う→買わない）<br/><span class="hl">★ある → ない</span></td>
+        <td>去 る + ない<br/><span class="ex">食べる→食べない<br/>見る→見ない</span></td>
+        <td>来る→<span class="hl">来（こ）ない</span><br/>する→しない</td>
+        <td>～ないでください / ～なければなりません / ～なくてもいい</td>
+      </tr>
+      <tr>
+        <td><strong>辞书形</strong><br/><span class="ex">动词原形</span></td>
+        <td colspan="3">词典里的原始形式（以 う段 结尾）：<span class="jp">行く・買う・食べる・来る・する</span></td>
+        <td>～ことができます / ～まえに / ～つもり / ～と</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:14%;">词类</th>
+        <th style="width:15%;">现在肯定</th>
+        <th style="width:19%;">现在否定</th>
+        <th style="width:16%;">过去肯定</th>
+        <th style="width:19%;">修饰名词 / 并列</th>
+        <th style="width:17%;">修饰动词 / 变“变得”</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>い形容词</strong><br/><span class="ex">高い・寒い</span></td>
+        <td>高いです</td>
+        <td>高く<strong>ない</strong>です<br/><span class="ex">高くない</span></td>
+        <td>高<strong>かった</strong>です<br/><span class="hl">いい→よかった</span></td>
+        <td>直接接名：<span class="jp">高い山</span><br/>并列：去い+<strong>くて</strong></td>
+        <td>去い+<strong>く</strong><br/><span class="ex">早く起きる / 暑くなる</span></td>
+      </tr>
+      <tr>
+        <td><strong>な形容词</strong><br/><span class="ex">静か・好き</span></td>
+        <td>静かです</td>
+        <td>静か<strong>じゃありません</strong><br/><span class="ex">ではありません</span></td>
+        <td>静か<strong>でした</strong><br/><span class="ex">过去否：じゃありませんでした</span></td>
+        <td>加<strong>な</strong>：<span class="jp">静かな町</span><br/>并列：词干+<strong>で</strong></td>
+        <td>词干+<strong>に</strong><br/><span class="ex">きれいになる / にする</span></td>
+      </tr>
+      <tr>
+        <td><strong>名词</strong><br/><span class="ex">学生・雨</span></td>
+        <td>学生です</td>
+        <td>学生<strong>じゃありません</strong></td>
+        <td>学生<strong>でした</strong></td>
+        <td>加<strong>の</strong>：<span class="jp">私の本</span><br/>并列：名词+<strong>で</strong></td>
+        <td>名词+<strong>に</strong><br/><span class="ex">医者になる / コーヒーにする</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tip-box">
+    <strong>💡 对策问题集必考形容词陷阱：</strong>
+    ① <span class="jp">きれい（漂亮）、嫌い（讨厌）、有名（有名）、元気</span> 都是<strong>な形容词</strong>，修饰名词必须加「<strong>な</strong>」（×きれい公園 → ○<strong>きれいな公園</strong>）！
+    ② <span class="jp">いい（好）</span> 变形全部按 <span class="jp">よい</span> 变：<strong>よくない / よかった / よくなかった</strong>（绝不能说 いかった）。
+    ③ <span class="jp">大きい / 小さい</span> 直接修饰名词；<span class="jp">大きな / 小さな</span> 是连体词，后面只能直接接名词，不能结句。
+  </div>
+
+  <!-- MODULE 2 -->
+  <div class="sec-title page-break">二、核心助词一网打尽 <span class="sec-sub">（5Q 语法问题1 占比最高，看清每个助词的核心画面！）</span></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:12%;">助词</th>
+        <th style="width:30%;">核心用法</th>
+        <th style="width:34%;">真题高频例句</th>
+        <th style="width:24%;">易错对比 / 考点</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="pill pill-blue">は</span><br/><span class="ex">读 wa</span></td>
+        <td>① 提示主题（至于…）<br/>② 强调对比</td>
+        <td><span class="jp">私は学生です。</span><br/><span class="jp">学校へ<strong>は</strong>バスで行きます。</span></td>
+        <td>可与 へ/に/で 重叠（如 へは），但不能与 が/を 重叠</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-blue">が</span></td>
+        <td>① 提示主语（疑问词主语必用）<br/>② 喜好/能力/存在/愿望对象<br/>③ 句中表转折（但是）</td>
+        <td><span class="jp">誰<strong>が</strong>来ましたか。</span><br/><span class="jp">野菜<strong>が</strong>好きです / わかります。</span><br/><span class="jp">高いです<strong>が</strong>、おいしいです。</span></td>
+        <td><span class="hl">好き・嫌い・上手・下手・わかる・できる・ある・いる・ほしい</span> 的对象必用「が」</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-blue">を</span><br/><span class="ex">读 o</span></td>
+        <td>① 他动词宾语<br/>② 经过/移动的场所<br/>③ 离开的场所</td>
+        <td><span class="jp">ご飯<strong>を</strong>食べます。</span><br/><span class="jp">公園<strong>を</strong>散歩します / 橋<strong>を</strong>渡る。</span><br/><span class="jp">家<strong>を</strong>出る / 電車<strong>を</strong>降りる。</span></td>
+        <td>「公园散步」用 <strong>を</strong> 不用 で！「下车/出门」用 <strong>を</strong> 不用 から</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-orange">に</span></td>
+        <td>① 具体时间点（7時・月曜日）<br/>② 存在地点 / 着落点（座る・乗る・入る・住む）<br/>③ 动作对象 / 移动目的<br/>④ 频率基准（每…）</td>
+        <td><span class="jp">6時<strong>に</strong>起きます。</span><br/><span class="jp">椅子<strong>に</strong>座る / 電車<strong>に</strong>乗る。</span><br/><span class="jp">買い物<strong>に</strong>行く。</span><br/><span class="jp">1か月<strong>に</strong>1回映画を見る。</span></td>
+        <td><span class="hl">今日・昨日・明日・毎日・今・今週・今年</span> 后<strong>不加 に</strong>！</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-orange">で</span></td>
+        <td>① 动作进行的场所<br/>② 工具・交通・语言<br/>③ 原因（风邪で）<br/>④ 合计/范围限定（全部で）</td>
+        <td><span class="jp">プール<strong>で</strong>泳ぎました。</span><br/><span class="jp">自転車<strong>で</strong>行く / 日本語<strong>で</strong>話す。</span><br/><span class="jp">風邪<strong>で</strong>学校を休みました。</span><br/><span class="jp">全部<strong>で</strong>600円です。</span></td>
+        <td>静态存在用「に」，动态做事用「で」；步行是「歩いて」（不加で）</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-orange">へ</span><br/><span class="ex">读 e</span></td>
+        <td>移动的方向（去/来/回）</td>
+        <td><span class="jp">日本<strong>へ</strong>行きます / 家<strong>へ</strong>帰る。</span></td>
+        <td>只搭配 行く・来る・帰る</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-green">と</span></td>
+        <td>① 完全并列（和）<br/>② 共同动作对象（和谁一起）<br/>③ 引用内容（と思う/言う）</td>
+        <td><span class="jp">鶏肉<strong>と</strong>牛肉を買います。</span><br/><span class="jp">友達<strong>と</strong>一緒に公園へ行きます。</span></td>
+        <td>「一个人」是 <span class="jp">一人で</span>（不用 と）</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-green">や…など</span></td>
+        <td>不完全列举（…啦…啦等）</td>
+        <td><span class="jp">本<strong>や</strong>ノート<strong>など</strong>があります。</span></td>
+        <td>暗示还有其他未列出的东西</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-green">の</span></td>
+        <td>① 所属（…的）<br/>② 替代前文名词（红色的那个）<br/>③ 动词名词化（のが好き）</td>
+        <td><span class="jp">私の帽子はあの白い<strong>の</strong>です。</span><br/><span class="jp">絵を描く<strong>の</strong>が好きです。</span></td>
+        <td>对策题高频：「赤い<strong>の</strong>」「小さい<strong>の</strong>」</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-purple">も</span></td>
+        <td>① 也… / AもBも（都…）<br/>② 疑问词+も+否定（全否定）</td>
+        <td><span class="jp">リーさん<strong>も</strong>チンさん<strong>も</strong>中国人です。</span><br/><span class="jp">どこへ<strong>も</strong>行きませんでした。</span></td>
+        <td><span class="hl">何も/誰も/どこへも + 否定</span>（一点也不/谁也不）</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-purple">から・まで</span></td>
+        <td>时间/空间的起点与终点</td>
+        <td><span class="jp">駅<strong>から</strong>病院<strong>まで</strong>15分です。</span></td>
+        <td>から 也可接句子表“因为”</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-purple">か</span></td>
+        <td>① 疑问句尾 ② 或者（AかB）<br/>③ ～か～かわからない</td>
+        <td><span class="jp">塩<strong>か</strong>砂糖<strong>か</strong>わかりません。</span><br/><span class="jp">行く<strong>か</strong>行かない<strong>か</strong>わからない。</span></td>
+        <td>排序题常考不确定选择句</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-purple">だけ / しか</span></td>
+        <td>限定范围（只、仅仅）</td>
+        <td><span class="jp">自分のもの<strong>だけ</strong>取ってください。</span><br/><span class="jp">果物<strong>しか</strong>入っていません。</span></td>
+        <td><span class="hl">だけ + 肯定</span>；<span class="hl">しか + 否定</span>（必考！）</td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-purple">より / いちばん</span></td>
+        <td>① AよりBのほうが（比A更）<br/>② ～の中でいちばん（最）</td>
+        <td><span class="jp">バス<strong>より</strong>電車の<strong>ほうが</strong>速いです。</span><br/><span class="jp">果物の中<strong>で</strong>りんごが<strong>一番</strong>好き。</span></td>
+        <td>两者提问用「どちらが」；三者以上范围用「で」</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- MODULE 3 -->
+  <div class="sec-title page-break">三、动词核心句型速记地图 <span class="sec-sub">（按“前面接什么变形”分类，做填空题秒选！）</span></div>
+
+  <div class="grid-2">
+    <div class="mini-card">
+      <h4>1. 接「ます形（去ます）」</h4>
+      <ul>
+        <li><span class="jp">～ましょう / ～ませんか</span>：一起…吧 / 要不要…（邀请）<br/><span class="ex">一緒に昼ご飯を食べませんか。</span></li>
+        <li><span class="jp">～たいです</span>：想做…（过去式：<span class="hl">～たかったです</span>）<br/><span class="ex">昨日映画を見に行きたかったです。</span></li>
+        <li><span class="jp">～に行きます / 来ます</span>：去/来做某事（移动目的）<br/><span class="ex">図書館へ本を借りに行きます。</span></li>
+        <li><span class="jp">～ながら</span>：一边…一边…（重点在后半句）<br/><span class="ex">音楽を聞きながら掃除します。</span></li>
+        <li><span class="jp">～すぎます</span>：太…/过于…（い形去い+すぎます）<br/><span class="ex">この部屋は少し狭すぎます。</span></li>
+      </ul>
+    </div>
+
+    <div class="mini-card">
+      <h4>2. 接「て形」</h4>
+      <ul>
+        <li><span class="jp">～てください</span>：请做…（请求）<br/><span class="ex">そのカメラを見せてください。</span></li>
+        <li><span class="jp">～ています</span>：正在做 / 状态持续（住着/穿着/排着/知道）<br/><span class="ex">並んでいる机の上に置いてください。</span></li>
+        <li><span class="jp">～てもいいですか</span>：可以…吗？（请求许可）<br/><span class="ex">このペンを使ってもいいですか。</span></li>
+        <li><span class="jp">～てはいけません</span>：不可以…（禁止）<br/><span class="ex">病院の中で大声で話してはいけません。</span></li>
+        <li><span class="jp">～てから</span>：做完…之后再…（先后顺序）<br/><span class="ex">テストを出してから教室を出てください。</span></li>
+        <li><span class="jp">～て、～</span>：先后动作 / 轻微原因<br/><span class="ex">風邪を引いて学校を休みました。</span></li>
+      </ul>
+    </div>
+
+    <div class="mini-card">
+      <h4>3. 接「ない形」</h4>
+      <ul>
+        <li><span class="jp">～ないでください</span>：请不要做…<br/><span class="ex">この椅子に座らないでください。</span></li>
+        <li><span class="jp">～なければなりません</span>：必须…（ない去い+ければ）<br/><span class="ex">明日試験があるので勉強しなければなりません。</span></li>
+        <li><span class="jp">～なくてもいいです</span>：不必…（ない去い+くても）<br/><span class="ex">明日は休みですから早く起きなくてもいいです。</span></li>
+        <li><span class="jp">～ないほうがいいです</span>：最好不要…</li>
+      </ul>
+    </div>
+
+    <div class="mini-card">
+      <h4>4. 接「た形」</h4>
+      <ul>
+        <li><span class="jp">～たことがあります</span>：曾经做过…（经历）<br/><span class="ex">日本へ行ったことがありますか。</span></li>
+        <li><span class="jp">～たり～たりします</span>：做…啦…啦（末尾必加 <span class="hl">します</span>）<br/><span class="ex">買い物したりコーヒーを飲んだりします。</span></li>
+        <li><span class="jp">～たあとで</span>：在…之后（名词+の+あとで）<br/><span class="ex">晩ご飯を食べたあとでお風呂に入ります。</span></li>
+        <li><span class="jp">～たほうがいいです</span>：最好做…（肯定建议用た形）<br/><span class="ex">熱がありますから病院へ行ったほうがいいです。</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="mini-card" style="margin-bottom:10px;">
+    <h4>5. 接「辞书形（动词原形）」</h4>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <ul>
+        <li><span class="jp">～ことができます</span>：会 / 能够…<br/><span class="ex">彼女は日本語を話すことができます。</span></li>
+        <li><span class="jp">～まえに</span>：在…之前（<span class="hl">无论主句时态，前面永远用原形！</span>）<br/><span class="ex">日本へ<strong>来る</strong>まえに日本語を勉強しました。</span></li>
+        <li><span class="jp">～つもりです</span>：打算…（<span class="ex">来年大学に入るつもりです</span>）</li>
+      </ul>
+      <ul>
+        <li><span class="jp">～と、～</span>：一…就…（必然结果/指路高频）<br/><span class="ex">この角を曲がってまっすぐ歩くとコンビニがあります。</span></li>
+        <li><span class="jp">～でしょう</span>：大概…吧（接简体，常配 <span class="jp">たぶん</span>）<br/><span class="ex">明日は雨が降るでしょう。</span></li>
+        <li><span class="jp">～と思います / と言いました</span>：觉得… / 说…（前接简体，名/な形加 <span class="hl">だ</span>）</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- MODULE 4 & 5 -->
+  <div class="sec-title">四、接续・授受动词・副词呼应与高频应答</div>
+
+  <div class="grid-2">
+    <div class="mini-card">
+      <h4>授受动词方向速记（5Q 必考）</h4>
+      <ul>
+        <li><strong>我 → 别人</strong>：<span class="jp">あげる</span>（给别人）<br/><span class="ex">私は友達にプレゼントをあげました。</span></li>
+        <li><strong>我 ← 别人</strong>：<span class="jp">もらう</span>（从别人那收到，用 <strong>に / から</strong>）<br/><span class="ex">誕生日に父から辞書をもらいました。</span></li>
+        <li><strong>别人 → 我</strong>：<span class="jp">くれる</span>（别人给我）<br/><span class="ex">友達が私に本をくれました。</span></li>
+      </ul>
+    </div>
+
+    <div class="mini-card">
+      <h4>原因・转折・时间从句</h4>
+      <ul>
+        <li><span class="jp">～から / ～ので</span>：因为…（名词/な形接 ので 必加 <span class="hl">な</span>：休み<strong>なので</strong>）</li>
+        <li><span class="jp">～が / ～けれど</span>：虽然…但是…（转折）</li>
+        <li><span class="jp">～とき</span>：…的时候（动简体 / い形 / な形+<strong>な</strong> / 名+<strong>の</strong>）<br/><span class="ex">わからないときは大きい声で質問しましょう。</span></li>
+        <li><span class="jp">それから / そして / でも / だから</span>：然后 / 而且 / 但是 / 所以</li>
+      </ul>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:24%;">高频副词 / 对话搭配</th>
+        <th style="width:32%;">固定规则 / 意思</th>
+        <th style="width:44%;">对策问题集真题原句</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="jp">あまり / 全然 + 否定</span></td>
+        <td>不太… / 一点也不…（必接否定）</td>
+        <td><span class="jp">母は料理に<strong>あまり</strong>砂糖を使わ<strong>ない</strong>。</span> / <span class="jp"><strong>ぜんぜん</strong>重くありません。</span></td>
+      </tr>
+      <tr>
+        <td><span class="jp">もう～ました / まだ～ていません</span></td>
+        <td>已经做了 / 还没做（否定回答不能用 ませんでした！）</td>
+        <td><span class="jp">「もう宿題をしましたか」「いいえ、<strong>まだしていません</strong>。」</span></td>
+      </tr>
+      <tr>
+        <td><span class="jp">まだ + 肯定</span></td>
+        <td>还要… / 仍然…</td>
+        <td><span class="jp">この料理は<strong>まだ食べます</strong>から、片付けないでください。</span></td>
+      </tr>
+      <tr>
+        <td><span class="jp">たぶん + ～でしょう</span></td>
+        <td>大概…吧（推测呼应）</td>
+        <td><span class="jp"><strong>たぶん</strong>明日は雨が降る<strong>でしょう</strong>。</span></td>
+      </tr>
+      <tr>
+        <td><strong>餐桌/社交固定应答</strong></td>
+        <td>接受盛情 / 饭后致谢 / 进门 / 递东西</td>
+        <td><span class="jp">もう一杯どうですか → <strong>はい、いただきます</strong></span><br/><span class="jp">おいしかったです → <strong>ごちそうさまでした</strong> → どういたしまして</span><br/><span class="jp">見せてください → <strong>はい、どうぞ</strong></span> / <span class="jp">进房间 → <strong>失礼します</strong></span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- MODULE 6 -->
+  <div class="sec-title page-break">五、NAT-TEST 5Q 必考特殊读法与量词速查</div>
+
+  <div class="grid-2">
+    <div class="mini-card">
+      <h4>日期 1日～10日・20日（高频送分/易错题）</h4>
+      <ul>
+        <li>1日 <span class="jp">ついたち</span> · 2日 <span class="jp">ふつか</span> · 3日 <span class="jp">みっか</span> · 4日 <span class="jp">よっか</span></li>
+        <li>5日 <span class="jp">いつか</span> · 6日 <span class="jp">むいか</span> · 7日 <span class="jp">なのか</span> · 8日 <span class="jp">ようか</span></li>
+        <li>9日 <span class="jp">ここのか</span> · 10日 <span class="jp">とおか</span> · 14日 <span class="jp">じゅうよっか</span></li>
+        <li><span class="hl">20日 はつか</span> · 24日 <span class="jp">にじゅうよっか</span> · <span class="hl">20歳 はたち</span></li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>常用量词与特殊读音</h4>
+      <ul>
+        <li><strong>人</strong>：1人 <span class="jp">ひとり</span> · 2人 <span class="jp">ふたり</span> · 3人 <span class="jp">さんにん</span> · 4人 <span class="jp">よにん</span></li>
+        <li><strong>个（通用）</strong>：<span class="jp">ひとつ・ふたつ・みっつ・よっつ・いつつ・むっつ・ななつ・やっつ・ここのつ・とお</span></li>
+        <li><strong>物体量词</strong>：<span class="jp">個(こ)</span>小圆物 · <span class="jp">本(ほん)</span>细长物 · <span class="jp">枚(まい)</span>薄平物 · <span class="jp">冊(さつ)</span>书本 · <span class="jp">台(だい)</span>机器车辆 · <span class="jp">匹(ひき)</span>小动物（<span class="hl">六匹 ろっぴき</span>） · <span class="jp">階(かい)</span>楼层 · <span class="jp">杯(はい)</span>饮品</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- MODULE 7 -->
+  <div class="sec-title">六、《对策问题集》高频真题陷阱 Top 12 <span class="sec-sub">（考前最后 5 分钟必看！）</span></div>
+
+  <div class="trap-list">
+    <div class="trap-item"><span class="trap-num">1</span><strong>穿戴动词 4 区分</strong>：帽子用 <span class="jp">かぶる</span>；眼镜用 <span class="jp">かける</span>；上衣/大衣用 <span class="jp">きる</span>；裤/裙/鞋/袜用 <span class="jp">はく</span>；领带用 <span class="jp">しめる/する</span>。</div>
+    <div class="trap-item"><span class="trap-num">2</span><strong>吃药・泡澡・淋浴</strong>：吃药是 <span class="jp">薬を飲む</span>（不用食べる）；泡澡 <span class="jp">お風呂に入る</span>；淋浴 <span class="jp">シャワーを浴びる</span>。</div>
+    <div class="trap-item"><span class="trap-num">3</span><strong>「知っています」的否定</strong>：知道是 <span class="jp">知っています</span>，但不知道必须说 <span class="hl">知りません</span>（绝不说 知っていません）。</div>
+    <div class="trap-item"><span class="trap-num">4</span><strong>「まえに」永远接原形</strong>：就算昨天发生的事，也要说 <span class="jp">寝るまえに歯を磨きました</span>（不用 寝たまえに）。</div>
+    <div class="trap-item"><span class="trap-num">5</span><strong>「行く」和「来る」的特殊变音</strong>：行く て形是 <span class="hl">行って（いって）</span>；来る ない形是 <span class="hl">来ない（こない）</span>。</div>
+    <div class="trap-item"><span class="trap-num">6</span><strong>「いい」的过去与否定</strong>：全部按 よい 变：<span class="hl">よかった / よくない / よくなかった</span>。</div>
+    <div class="trap-item"><span class="trap-num">7</span><strong>「きれい・嫌い」是な形容词</strong>：修饰名词必须加 <strong>な</strong>（きれいな部屋、嫌いな食べ物）。</div>
+    <div class="trap-item"><span class="trap-num">8</span><strong>「だけ」vs「しか」</strong>：肯定句选 <strong>だけ</strong>，句尾是否定选 <strong>しか</strong>（例：果物しか入っていません）。</div>
+    <div class="trap-item"><span class="trap-num">9</span><strong>「まだ」回答「もう～ましたか」</strong>：还没做必须答 <span class="hl">いいえ、まだしていません</span>（不用 しませんでした）。</div>
+    <div class="trap-item"><span class="trap-num">10</span><strong>「で」表原因和合计</strong>：因感冒请假是 <span class="jp">風邪で休む</span>；一共 600 日元是 <span class="jp">全部で600円</span>。</div>
+    <div class="trap-item"><span class="trap-num">11</span><strong>「を」表散步经过</strong>：在公园散步是 <span class="jp">公園を散歩する</span>，过桥是 <span class="jp">橋を渡る</span>（不用 で/に）。</div>
+    <div class="trap-item"><span class="trap-num">12</span><strong>排序题（★）秒杀技巧</strong>：先找「主语は + 宾语を/が + 动词」骨架，再把「修饰语（～い / ～な / 动词简体）」贴到它修饰的名词前面！</div>
+  </div>
+
+</body>
+</html>

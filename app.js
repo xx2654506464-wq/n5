@@ -39,6 +39,7 @@
     grammarMistakes: {},
     bookDone: {},
     bookMistakes: {},
+    numberMistakes: {},
     cards: {}, // id -> { reps, interval, ease, nextReview, mistake, starred }
   });
 
@@ -119,9 +120,10 @@
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const AUDIO_MAP = window.N5_AUDIO_MAP || {};
   const CN_AUDIO_MAP = window.N5_CN_AUDIO_MAP || {};
+  const NUM_AUDIO_MAP = window.N5_NUM_AUDIO_MAP || {};
   let audioCtx = null;
   let currentSource = null;
-  const fullPackBuffers = { ja: null, zh: null };
+  const fullPackBuffers = { ja: null, zh: null, num: null };
   const decodedAudioCache = new Map();
   const pendingAudioLoads = new Map();
   let speakTimer = null;
@@ -231,8 +233,8 @@
   }
 
   function loadAudioBuffer(clean, packKind = "ja") {
-    const map = packKind === "zh" ? CN_AUDIO_MAP : AUDIO_MAP;
-    const binUrl = packKind === "zh" ? "./audio-cn-pack.bin" : "./audio-pack.bin";
+    const map = packKind === "zh" ? CN_AUDIO_MAP : (packKind === "num" ? NUM_AUDIO_MAP : AUDIO_MAP);
+    const binUrl = packKind === "zh" ? "./audio-cn-pack.bin" : (packKind === "num" ? "./audio-num-pack.bin" : "./audio-pack.bin");
     const cacheKey = `${packKind}:${clean}`;
     if (!clean || !map[clean]) return Promise.resolve(null);
     if (decodedAudioCache.has(cacheKey)) return Promise.resolve(decodedAudioCache.get(cacheKey));
@@ -298,7 +300,7 @@
 
   async function playFromAudioPack(clean, packKind, onDone, myToken) {
     let ctx = ensureAudioCtx();
-    const map = packKind === "zh" ? CN_AUDIO_MAP : AUDIO_MAP;
+    const map = packKind === "zh" ? CN_AUDIO_MAP : (packKind === "num" ? NUM_AUDIO_MAP : AUDIO_MAP);
     if (!map[clean] || !ctx) return false;
     const audioBuf = await loadAudioBuffer(clean, packKind);
     if (!audioBuf) return false;
@@ -349,21 +351,22 @@
 
     stopCurrentAudio();
 
-    const packKind = lang === "zh-CN" ? "zh" : "ja";
-    const map = packKind === "zh" ? CN_AUDIO_MAP : AUDIO_MAP;
+    const packKind = lang === "zh-CN" ? "zh" : (lang === "num" ? "num" : "ja");
+    const map = packKind === "zh" ? CN_AUDIO_MAP : (packKind === "num" ? NUM_AUDIO_MAP : AUDIO_MAP);
+    const ttsLang = lang === "zh-CN" ? "zh-CN" : "ja-JP";
 
     // Must unlock AudioContext synchronously inside user gesture on iOS
     if (map[clean] && window.location.protocol.startsWith("http")) {
       ensureAudioCtx();
       playFromAudioPack(clean, packKind, onDone, myToken).then((ok) => {
         if (!ok && speakToken === myToken) {
-          speakFallbackTTS(clean, lang, onDone, myToken);
+          speakFallbackTTS(clean, ttsLang, onDone, myToken);
         }
       });
       return;
     }
 
-    speakFallbackTTS(clean, lang, onDone, myToken);
+    speakFallbackTTS(clean, ttsLang, onDone, myToken);
   }
 
   // 4. DOM Helpers & Navigation
@@ -402,6 +405,7 @@
     if (viewName === "typing" && !tpCurrent) nextTypingQuestion();
     if (viewName === "grammar") renderGrammarView();
     if (viewName === "book" && bkList.length === 0) initBookQuiz();
+    if (viewName === "numbers" && !numCurrent) initNumberDrill();
     if (viewName === "wordbook") renderWordbook();
   }
 
@@ -2096,6 +2100,227 @@
     const left = Math.max(0, window.screen.availWidth - 360);
     window.open(`${window.location.pathname}?mini=1`, "n5_mini_vocab", `width=340,height=220,left=${left},top=20,resizable=yes`);
   });
+
+  // 11. Number Listening Drill
+  const N5_NUMBERS = window.N5_NUMBERS || [];
+  let numQueue = [];
+  let numIdx = 0;
+  let numCurrent = null;
+  let numAnswered = false;
+  let numRight = 0;
+  let numTotal = 0;
+  let numStreak = 0;
+  let numSlowMode = false;
+
+  function shuffleArr(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function updateNumStats() {
+    const el = $("#num-stats");
+    if (!el) return;
+    const mistakeCnt = Object.keys(state.numberMistakes || {}).length;
+    el.textContent = `正确 ${numRight} / ${numTotal} · 连对 ${numStreak}${mistakeCnt ? ` · 错题 ${mistakeCnt}` : ""}`;
+  }
+
+  function speakNumber(item) {
+    if (!item) return;
+    const savedRate = state.speechRate;
+    state.speechRate = numSlowMode ? 0.75 : 1.0;
+    speak(item.kana, "num", () => {
+      state.speechRate = savedRate;
+    });
+    // Restore immediately after AudioContext starts or fallback queues
+    setTimeout(() => { state.speechRate = savedRate; }, 80);
+  }
+
+  function prefetchNextNumbers() {
+    if (!window.location.protocol.startsWith("http")) return;
+    for (let k = 0; k < 5; k++) {
+      const it = numQueue[(numIdx + k) % Math.max(numQueue.length, 1)];
+      if (it && NUM_AUDIO_MAP[it.kana] && !decodedAudioCache.has(`num:${it.kana}`) && !pendingAudioLoads.has(`num:${it.kana}`)) {
+        loadAudioBuffer(it.kana, "num");
+      }
+    }
+  }
+
+  function buildNumberQueue() {
+    const cat = $("#num-cat")?.value || "all";
+    let pool = N5_NUMBERS;
+    if (cat === "mistakes") {
+      const m = state.numberMistakes || {};
+      pool = N5_NUMBERS.filter((x) => m[x.id]);
+      if (pool.length === 0) {
+        pool = N5_NUMBERS;
+        if ($("#num-cat")) $("#num-cat").value = "all";
+      }
+    } else if (cat !== "all") {
+      pool = N5_NUMBERS.filter((x) => x.cat === cat);
+    }
+    numQueue = shuffleArr(pool);
+    numIdx = 0;
+  }
+
+  function initNumberDrill() {
+    if (!N5_NUMBERS.length) return;
+    buildNumberQueue();
+    renderNumberQuestion(false);
+  }
+
+  function renderNumberQuestion(autoPlay = true) {
+    if (!numQueue.length) buildNumberQueue();
+    if (numIdx >= numQueue.length) {
+      buildNumberQueue();
+    }
+    numCurrent = numQueue[numIdx];
+    numAnswered = false;
+    prefetchNextNumbers();
+
+    const mode = $("#num-mode")?.value || "type";
+    $("#num-cat-badge").textContent = numCurrent.catLabel;
+    $("#num-hint-unit").textContent = numCurrent.unit
+      ? `听音作答（单位：${numCurrent.unit}）`
+      : "听音填写阿拉伯数字";
+
+    const fb = $("#num-feedback");
+    fb.classList.add("hidden");
+    fb.classList.remove("is-ok", "is-wrong");
+    $("#num-skip-row").classList.remove("hidden");
+
+    const typeArea = $("#num-type-area");
+    const choiceArea = $("#num-choice-area");
+    if (mode === "type") {
+      typeArea.classList.remove("hidden");
+      choiceArea.classList.add("hidden");
+      const inp = $("#num-input");
+      inp.value = "";
+      inp.disabled = false;
+      inp.placeholder = numCurrent.cat === "time" ? "输入数字，如 730 或 7:30" : "输入阿拉伯数字";
+      $("#num-input-unit").textContent = numCurrent.unit || "";
+      $("#num-submit-btn").disabled = false;
+      setTimeout(() => inp.focus(), 60);
+    } else {
+      typeArea.classList.add("hidden");
+      choiceArea.classList.remove("hidden");
+      const sameCat = N5_NUMBERS.filter((x) => x.cat === numCurrent.cat && x.id !== numCurrent.id);
+      const distractors = shuffleArr(sameCat).slice(0, 3);
+      const opts = shuffleArr([numCurrent, ...distractors]);
+      choiceArea.innerHTML = "";
+      opts.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiz-opt";
+        btn.textContent = opt.display;
+        btn.addEventListener("click", () => {
+          if (numAnswered) return;
+          const isOk = opt.id === numCurrent.id;
+          btn.classList.add(isOk ? "correct" : "wrong");
+          if (!isOk) {
+            [...choiceArea.children].forEach((b) => {
+              if (b.textContent === numCurrent.display) b.classList.add("correct");
+            });
+          }
+          finishNumberAnswer(isOk);
+        });
+        choiceArea.appendChild(btn);
+      });
+    }
+
+    updateNumStats();
+    if (autoPlay) {
+      speakNumber(numCurrent);
+    }
+  }
+
+  function normalizeNumInput(raw) {
+    return (raw || "")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      .replace(/[^\d]/g, "")
+      .replace(/^0+(\d)/, "$1");
+  }
+
+  function finishNumberAnswer(isOk, revealed = false) {
+    numAnswered = true;
+    numTotal += 1;
+    if (!state.numberMistakes) state.numberMistakes = {};
+
+    if (isOk) {
+      numRight += 1;
+      numStreak += 1;
+      delete state.numberMistakes[numCurrent.id];
+    } else {
+      numStreak = 0;
+      state.numberMistakes[numCurrent.id] = true;
+    }
+    saveState();
+    updateNumStats();
+
+    const inp = $("#num-input");
+    if (inp) inp.disabled = true;
+    if ($("#num-submit-btn")) $("#num-submit-btn").disabled = true;
+    $("#num-skip-row").classList.add("hidden");
+
+    const fb = $("#num-feedback");
+    fb.classList.remove("hidden", "is-ok", "is-wrong");
+    fb.classList.add(isOk ? "is-ok" : "is-wrong");
+    $("#num-fb-status").textContent = isOk ? "✅ 听对了！" : (revealed ? "👀 答案揭晓（已加入数字错题）" : "❌ 听错了（已加入数字错题）");
+    $("#num-fb-display").textContent = numCurrent.display;
+    $("#num-fb-kana").textContent = numCurrent.kana;
+    $("#num-fb-breakdown").textContent = `💡 拆解：${numCurrent.breakdown}`;
+  }
+
+  if ($("#num-play-btn")) {
+    $("#num-play-btn").addEventListener("click", () => speakNumber(numCurrent));
+    $("#num-replay-btn").addEventListener("click", () => speakNumber(numCurrent));
+    $("#num-next-btn").addEventListener("click", () => {
+      numIdx += 1;
+      renderNumberQuestion(true);
+    });
+    $("#num-reveal-btn").addEventListener("click", () => {
+      if (!numAnswered && numCurrent) finishNumberAnswer(false, true);
+    });
+    $("#num-submit-btn").addEventListener("click", () => {
+      if (numAnswered || !numCurrent) return;
+      const val = normalizeNumInput($("#num-input").value);
+      if (!val) {
+        speakNumber(numCurrent);
+        return;
+      }
+      const target = normalizeNumInput(numCurrent.answer);
+      finishNumberAnswer(val === target);
+    });
+    $("#num-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (numAnswered) {
+          $("#num-next-btn").click();
+        } else {
+          $("#num-submit-btn").click();
+        }
+      }
+    });
+    $("#num-cat").addEventListener("change", () => {
+      buildNumberQueue();
+      renderNumberQuestion(true);
+    });
+    $("#num-mode").addEventListener("change", () => {
+      renderNumberQuestion(false);
+    });
+    $("#num-speed-btn").addEventListener("click", (e) => {
+      numSlowMode = !numSlowMode;
+      e.target.textContent = numSlowMode ? "🐢 语速: 慢速 0.75x" : "🐢 语速: 正常";
+      e.target.classList.toggle("btn-primary", numSlowMode);
+      speakNumber(numCurrent);
+    });
+    $("#num-cheat-btn").addEventListener("click", () => {
+      $("#num-cheat-card").classList.toggle("hidden");
+    });
+  }
 
   // Register PWA Service Worker (for iOS offline support)
   if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost")) {

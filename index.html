@@ -46,6 +46,9 @@
         <button class="nav-tab" data-view="book" role="tab">
           <span class="tab-icon">📘</span><span>对策题</span>
         </button>
+        <button class="nav-tab" data-view="numbers" role="tab">
+          <span class="tab-icon">🔢</span><span>数字</span>
+        </button>
         <button class="nav-tab" data-view="wordbook" role="tab">
           <span class="tab-icon">📖</span><span>词库</span>
         </button>
@@ -475,6 +478,95 @@
         </div>
       </section>
 
+      <!-- 4.8 Numbers Listening Drill View -->
+      <section id="view-numbers" class="view">
+        <div class="study-toolbar card">
+          <div class="toolbar-group">
+            <select id="num-cat">
+              <option value="all">全部数字混合 (115)</option>
+              <option value="price">💰 价格·百千万变音 (35)</option>
+              <option value="counter">🍎 数量·几个/几人 (20)</option>
+              <option value="time">⏰ 时间·几点几分 (20)</option>
+              <option value="date">📅 日期·1日~31日/月 (20)</option>
+              <option value="basic">🔢 基础数字 0~99 (20)</option>
+              <option value="mistakes">❌ 只刷数字错题</option>
+            </select>
+            <select id="num-mode">
+              <option value="type">⌨️ 盲听敲数字</option>
+              <option value="choice">👆 听音四选一</option>
+            </select>
+            <button id="num-speed-btn" class="btn btn-sm btn-outline" title="切换语速">🐢 语速: 正常</button>
+            <button id="num-cheat-btn" class="btn btn-sm btn-outline">📖 变音速查</button>
+          </div>
+          <div class="toolbar-progress">
+            <span id="num-stats">正确 0 / 0 · 连对 0</span>
+          </div>
+        </div>
+
+        <!-- Collapsible Number Cheat Sheet -->
+        <div id="num-cheat-card" class="card num-cheat-card hidden">
+          <div class="num-cheat-grid">
+            <div class="num-cheat-box">
+              <h4>🔥 百・千 5 大必背变音（其余全直拼）</h4>
+              <p><strong>300</strong> さんびゃく · <strong>600</strong> ろっぴゃく · <strong>800</strong> はっぴゃく</p>
+              <p><strong>3000</strong> さんぜん · <strong>8000</strong> はっせん · <strong>10000</strong> いちまん（必加いち）</p>
+            </div>
+            <div class="num-cheat-box">
+              <h4>🍎 几个（1つ~10つ）↔ 日期（1日~10日）</h4>
+              <p>1 ひとつ/ついたち · 2 ふたつ/ふつか · 3 みっつ/みっか · 4 よっつ/よっか · 5 いつつ/いつか</p>
+              <p>6 むっつ/むいか · 7 ななつ/なのか · 8 やっつ/ようか · 9 ここのつ/ここのか · 10 とお/とおか · <strong>20日 はつか</strong></p>
+            </div>
+            <div class="num-cheat-box">
+              <h4>⏰ 易错点分 & 人数</h4>
+              <p>4時 <strong>よじ</strong> · 7時 <strong>しちじ</strong> · 9時 <strong>くじ</strong> ｜ 1人 ひとり · 2人 ふたり · 4人 <strong>よにん</strong></p>
+              <p>分钟半浊音(ぷん)：1 いっぷん · 3 さんぷん · 4 よんぷん · 6 ろっぷん · 8 はっぷん · 10 じゅっぷん</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card num-stage">
+          <div class="num-top-meta">
+            <span id="num-cat-badge" class="pill-tag">价格·百千万</span>
+            <span id="num-hint-unit" class="num-unit-badge">听音填写数字（单位：円）</span>
+          </div>
+
+          <div class="num-audio-area">
+            <button id="num-play-btn" class="num-big-play" type="button">
+              <span class="num-play-icon">🔊</span>
+              <span id="num-play-label">点击听日语数字（可重播）</span>
+            </button>
+          </div>
+
+          <!-- Typing Mode -->
+          <div id="num-type-area" class="num-input-row">
+            <input id="num-input" type="text" inputmode="numeric" autocomplete="off" class="num-input" placeholder="直接输入阿拉伯数字，如 6850" />
+            <span id="num-input-unit" class="num-input-unit">円</span>
+            <button id="num-submit-btn" class="btn btn-primary" type="button">核对</button>
+          </div>
+
+          <!-- 4-Choice Mode -->
+          <div id="num-choice-area" class="quiz-options hidden"></div>
+
+          <!-- Feedback Area -->
+          <div id="num-feedback" class="num-feedback hidden">
+            <div class="num-fb-head">
+              <span id="num-fb-status" class="num-fb-status"></span>
+              <span id="num-fb-display" class="num-fb-display"></span>
+            </div>
+            <div id="num-fb-kana" class="num-fb-kana"></div>
+            <div id="num-fb-breakdown" class="num-fb-breakdown"></div>
+            <div class="num-fb-actions">
+              <button id="num-replay-btn" class="btn btn-outline" type="button">🔁 再听一遍</button>
+              <button id="num-next-btn" class="btn btn-primary" type="button">下一题 →</button>
+            </div>
+          </div>
+
+          <div class="num-skip-row" id="num-skip-row">
+            <button id="num-reveal-btn" class="btn btn-sm btn-outline" type="button">听不出来，看答案</button>
+          </div>
+        </div>
+      </section>
+
       <!-- 5. Wordbook View -->
       <section id="view-wordbook" class="view">
         <div class="study-toolbar card wordbook-bar">
@@ -581,11 +673,13 @@
     </div>
   </div>
 
-  <script src="vocab-data.js?v=13"></script>
-  <script src="grammar-data.js?v=13"></script>
-  <script src="book-questions.js?v=13"></script>
-  <script src="audio-map.js?v=13"></script>
-  <script src="audio-cn-map.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="vocab-data.js?v=14"></script>
+  <script src="grammar-data.js?v=14"></script>
+  <script src="book-questions.js?v=14"></script>
+  <script src="number-data.js?v=14"></script>
+  <script src="audio-map.js?v=14"></script>
+  <script src="audio-cn-map.js?v=14"></script>
+  <script src="audio-num-map.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
