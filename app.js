@@ -1422,8 +1422,8 @@
   $("#gr-qz-restart").addEventListener("click", () => startGrammarQuiz());
   $("#gr-qz-retry-wrong").addEventListener("click", () => startGrammarQuiz(grQzWrong));
 
-  // 8.8 Book Question Bank (《NAT-TEST 5级对策问题集》204题)
-  const BOOK_QS = window.N5_BOOK_QUESTIONS || [];
+  // 8.8 Book Question Bank (200题纯假名语法狂刷 + 《NAT-TEST 5级对策问题集》204题)
+  const BOOK_QS = [...(window.N5_GRAMMAR_DRILLS || []), ...(window.N5_BOOK_QUESTIONS || [])];
   const BOOK_SECS = [...new Set(BOOK_QS.map((q) => q.sec))];
   let bkList = [];
   let bkIdx = 0;
