@@ -1,0 +1,19 @@
+{
+  "name": "B站日语精听工坊",
+  "short_name": "日语精听",
+  "description": "支持视频离线下载、逐句精听、假名注音与盲听训练的平板精听 App",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

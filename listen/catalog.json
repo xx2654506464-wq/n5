@@ -1,0 +1,56 @@
+{
+  "updated_at": 1796738038,
+  "count": 5,
+  "items": [
+    {
+      "id": "v_1796541547_b4c29e",
+      "title": "JLPT 2025年12月 N5 真题听力",
+      "duration": 1818.68,
+      "segment_count": 302,
+      "video_size": 30809193,
+      "created_at": 1796541600,
+      "video_url": "./media/v_1796541547_b4c29e/video.mp4",
+      "transcript_url": "./media/v_1796541547_b4c29e/transcript.json"
+    },
+    {
+      "id": "v_1796443392_e1ed87",
+      "title": "JLPT N5 日语听力全套挑战（一题一答案）",
+      "duration": 1809.16,
+      "segment_count": 317,
+      "video_size": 38050407,
+      "created_at": 1796443440,
+      "video_url": "./media/v_1796443392_e1ed87/video.mp4",
+      "transcript_url": "./media/v_1796443392_e1ed87/transcript.json"
+    },
+    {
+      "id": "v_1796443115_1eafe9",
+      "title": "新NAT-TEST 5级 官方问题集（第1套 · 听力全集）",
+      "duration": 1544.06,
+      "segment_count": 242,
+      "video_size": 21380040,
+      "created_at": 1796443140,
+      "video_url": "./media/v_1796443115_1eafe9/video.mp4",
+      "transcript_url": "./media/v_1796443115_1eafe9/transcript.json"
+    },
+    {
+      "id": "v_1796407442_2bdf5f",
+      "title": "新NAT-TEST 5级 官方问题集（第2套 · 听力全集）",
+      "duration": 1792.32,
+      "segment_count": 297,
+      "video_size": 30059049,
+      "created_at": 1796407440,
+      "video_url": "./media/v_1796407442_2bdf5f/video.mp4",
+      "transcript_url": "./media/v_1796407442_2bdf5f/transcript.json"
+    },
+    {
+      "id": "v_1796395727_4b9e47",
+      "title": "新NAT-TEST 5级 官方问题集（第3套 · 听力全集）",
+      "duration": 1723.71,
+      "segment_count": 281,
+      "video_size": 21716038,
+      "created_at": 1796395800,
+      "video_url": "./media/v_1796395727_4b9e47/video.mp4",
+      "transcript_url": "./media/v_1796395727_4b9e47/transcript.json"
+    }
+  ]
+}

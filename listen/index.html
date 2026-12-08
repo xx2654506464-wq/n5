@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>B站日语精听 · 离线平板版</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #162033;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Noto Sans JP", sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+    .jp {
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    }
+    ruby rt {
+      font-size: 0.62em;
+      color: #a5b4fc;
+      font-weight: 500;
+    }
+
+    /* Topbar */
+    .topbar {
+      min-height: 54px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+    .brand-badge {
+      font-size: 11px;
+      background: var(--green-soft);
+      color: #6ee7b7;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .lib-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+      max-width: 560px;
+    }
+    select.lib-select {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      min-height: 38px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { background: #26354d; border-color: #475569; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-green {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--green);
+      color: #a7f3d0;
+      font-weight: 700;
+    }
+    .btn-green:hover { background: rgba(16, 185, 129, 0.3); }
+    .btn-danger { color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.16); border-color: var(--red); }
+    .btn-active {
+      background: var(--accent-soft) !important;
+      border-color: var(--accent) !important;
+      color: #c7d2fe !important;
+      font-weight: 700;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      min-height: 32px;
+      font-size: 12.5px;
+    }
+
+    /* Main split workspace (Tablet Landscape default) */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(380px, 1.15fr) minmax(320px, 1fr);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Left Pane */
+    .left-pane {
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px;
+      gap: 10px;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      min-height: 0;
+    }
+    .video-wrap {
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+    .video-status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 4;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .pill-local {
+      background: rgba(16, 185, 129, 0.85);
+      color: #052e16;
+    }
+    .pill-online {
+      background: rgba(245, 158, 11, 0.88);
+      color: #451a03;
+    }
+
+    /* Download prompt overlay on video when not cached */
+    .download-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      z-index: 5;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      gap: 12px;
+    }
+    .download-overlay.show { display: flex; }
+    .download-overlay h3 { font-size: 16px; color: #fff; }
+    .download-overlay p { font-size: 13px; color: var(--muted); max-width: 380px; line-height: 1.5; }
+    .dl-progress-bar {
+      width: 100%;
+      max-width: 340px;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .dl-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #10b981);
+      transition: width 0.15s linear;
+    }
+    .dl-progress-text {
+      font-size: 12.5px;
+      color: #a5b4fc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Focus subtitle box */
+    .focus-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+      min-height: 98px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .focus-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .focus-jp {
+      font-size: 20px;
+      line-height: 1.75;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .focus-cn {
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+    .blind-masked {
+      filter: blur(10px);
+      user-select: none;
+      opacity: 0.45;
+      transition: filter 0.15s, opacity 0.15s;
+    }
+    .focus-box.peeking .blind-masked {
+      filter: none;
+      opacity: 1;
+    }
+
+    /* Controls */
+    .ctrl-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .ctrl-main {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr 1fr;
+      gap: 7px;
+    }
+    .speed-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .speed-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      min-height: 36px;
+    }
+    .speed-btn.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Right Pane: Transcript */
+    .right-pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-2);
+      overflow: hidden;
+      min-height: 0;
+    }
+    .tr-toolbar {
+      padding: 9px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #c7d2fe;
+      font-weight: 700;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .tr-list {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .seg-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .seg-card.active {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.16);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.4);
+    }
+    .seg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .seg-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .seg-num {
+      background: var(--bg);
+      color: #94a3b8;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+    .seg-card.active .seg-num { background: var(--accent); color: #fff; }
+    .seg-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 3px 6px;
+      border-radius: 6px;
+    }
+    .icon-btn.starred { color: var(--amber); }
+    .seg-jp {
+      font-size: 16px;
+      line-height: 1.75;
+      color: #f8fafc;
+      font-weight: 600;
+    }
+    .seg-cn {
+      font-size: 13.5px;
+      color: #94a3b8;
+      margin-top: 3px;
+      line-height: 1.45;
+    }
+    .seg-note {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.12);
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h2 { font-size: 16px; }
+    .modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dl-summary {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dl-summary-info { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .dl-summary-info strong { color: var(--text); }
+    .dl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .dl-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dl-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dl-item-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .dl-item-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .dl-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .status-tag {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag-ok { background: var(--green-soft); color: #6ee7b7; }
+    .tag-none { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .tag-busy { background: var(--accent-soft); color: #c7d2fe; }
+
+    .note-textarea {
+      width: 100%;
+      min-height: 96px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      resize: vertical;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Portrait Tablet / Phone Responsive */
+    @media (max-width: 860px) {
+      .brand span.title-text { display: none; }
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .left-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        max-height: 54vh;
+        padding: 10px;
+        gap: 8px;
+      }
+      .video-wrap {
+        max-height: 27vh;
+      }
+      .focus-box {
+        min-height: 76px;
+        padding: 9px 12px;
+      }
+      .focus-jp { font-size: 17px; }
+      .ctrl-main { grid-template-columns: repeat(4, 1fr); }
+      .btn { padding: 7px 9px; font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>🎧</span>
+      <span class="title-text">B站日语精听</span>
+      <span class="brand-badge" id="netBadge">离线就绪</span>
+    </div>
+    <div class="lib-bar">
+      <select class="lib-select" id="libSelect">
+        <option value="">正在加载课程目录...</option>
+      </select>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-green" id="btnOfflineMgr">☁️ 离线下载 (<span id="cachedCount">0/0</span>)</button>
+      <button class="btn" id="btnRefresh" title="检查飞书新导入的视频">🔄</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="left-pane">
+      <div class="video-wrap">
+        <span class="video-status-pill pill-local" id="videoSourcePill" style="display:none;">⚡ 本地离线播放</span>
+        <video id="videoEl" controls playsinline webkit-playsinline preload="auto"></video>
+        <div class="download-overlay" id="downloadOverlay">
+          <h3 id="dlOverlayTitle">本集尚未下载到平板</h3>
+          <p id="dlOverlayDesc">先完整下载到平板本地缓存，逐句跳转、倍速与单句循环完全零卡顿，断网也能练。</p>
+          <div class="dl-progress-bar" id="dlOverlayBarWrap" style="display:none;">
+            <div class="dl-progress-fill" id="dlOverlayBar"></div>
+          </div>
+          <div class="dl-progress-text" id="dlOverlayProgress" style="display:none;"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:4px;">
+            <button class="btn btn-primary" id="btnDownloadCurrent">📥 立即下载本集并播放</button>
+            <button class="btn" id="btnStreamFallback">▶ 暂不下载，在线播放</button>
+            <button class="btn btn-danger" id="btnCancelCurrentDl" style="display:none;">取消下载</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="focus-box" id="focusBox" title="盲听模式下点击可临时偷看">
+        <div class="focus-meta">
+          <span id="focusIndex">当前句：-</span>
+          <span id="focusTime">00:00 - 00:00</span>
+        </div>
+        <div class="focus-jp jp" id="focusJp">请选择或下载一套听力课程</div>
+        <div class="focus-cn" id="focusCn">在右上角「☁️ 离线下载」可一键把所有视频下载到平板本地。</div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-main">
+          <button class="btn" id="btnPrev">⏮ 上一句</button>
+          <button class="btn" id="btnReplay">🔁 重播</button>
+          <button class="btn btn-primary" id="btnPlayPause">▶ 播放 / 暂停</button>
+          <button class="btn" id="btnNext">⏭ 下一句</button>
+        </div>
+        <div class="ctrl-row">
+          <div class="speed-group" id="speedGroup">
+            <button class="speed-btn" data-rate="0.5">0.5x</button>
+            <button class="speed-btn" data-rate="0.75">0.75x</button>
+            <button class="speed-btn active" data-rate="1">1.0x</button>
+            <button class="speed-btn" data-rate="1.25">1.25x</button>
+            <button class="speed-btn" data-rate="1.5">1.5x</button>
+          </div>
+          <button class="btn btn-sm" id="btnLoop">🔁 单句循环: 关</button>
+          <button class="btn btn-sm" id="btnPauseEnd">⏸ 句末暂停: 关</button>
+          <button class="btn btn-sm btn-active" id="btnRuby">假名注音</button>
+          <button class="btn btn-sm btn-active" id="btnCn">中文翻译</button>
+          <button class="btn btn-sm" id="btnBlind">👁 盲听遮罩</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-pane">
+      <div class="tr-toolbar">
+        <button class="tab-btn active" id="tabAll">全部 (0)</button>
+        <button class="tab-btn" id="tabStar">★ 难句 (0)</button>
+        <input class="search-input" id="searchInput" type="search" placeholder="搜索日语或中文关键词..." />
+      </div>
+      <div class="tr-list" id="trList"></div>
+    </section>
+  </main>
+
+  <!-- Offline Download Manager Modal -->
+  <div class="modal-backdrop" id="offlineModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>☁️ 平板离线下载中心</h2>
+        <button class="btn btn-sm" id="btnCloseOffline">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="dl-summary">
+          <div class="dl-summary-info" id="dlSummaryInfo">正在统计本地缓存...</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-primary btn-sm" id="btnDownloadAll">📥 一键下载全部</button>
+            <button class="btn btn-danger btn-sm" id="btnStopBatch" style="display:none;">⏹ 停止下载</button>
+            <button class="btn btn-sm" id="btnRefreshModal">🔄 刷新目录</button>
+          </div>
+        </div>
+        <div id="batchProgressWrap" style="display:none; flex-direction:column; gap:6px;">
+          <div class="dl-progress-bar" style="max-width:none;">
+            <div class="dl-progress-fill" id="batchProgressBar"></div>
+          </div>
+          <div class="dl-progress-text" id="batchProgressText">准备下载...</div>
+        </div>
+        <div class="dl-list" id="dlList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Note Modal -->
+  <div class="modal-backdrop" id="noteModal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-head">
+        <h2>✏️ 句子笔记</h2>
+        <button class="btn btn-sm" id="btnCloseNote">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="notePreviewJp" class="jp" style="font-size:15px; color:#c7d2fe; line-height:1.6;"></div>
+        <textarea class="note-textarea" id="noteInput" placeholder="记录生词、连读、语法点..."></textarea>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn btn-sm" id="btnCancelNote">取消</button>
+          <button class="btn btn-primary btn-sm" id="btnSaveNote">保存笔记</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MEDIA_CACHE_NAME = 'bili-listen-offline-v1';
+    const PREFS_KEY = 'bili_listen_prefs_v1';
+    const USERDATA_PREFIX = 'bili_listen_ud_';
+
+    const state = {
+      catalog: [],
+      cachedMap: {}, // id -> { cached: bool, size: number }
+      currentId: null,
+      currentItem: null,
+      segments: [],
+      activeIdx: -1,
+      blobUrl: null,
+      usingLocalBlob: false,
+      loopOne: false,
+      pauseAtEnd: false,
+      showRuby: true,
+      showCn: true,
+      blindMode: false,
+      rate: 1,
+      tab: 'all',
+      search: '',
+      userData: { stars: {}, notes: {} },
+      downloadingId: null,
+      batchActive: false,
+      abortCtrl: null,
+      editingSegIdx: -1,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const video = $('videoEl');
+
+    function showToast(msg, ms = 2400) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    function fmtTime(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function fmtMB(bytes) {
+      return `${((bytes || 0) / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function absUrl(rel) {
+      return new URL(rel, window.location.href).href;
+    }
+
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        if (typeof p.showRuby === 'boolean') state.showRuby = p.showRuby;
+        if (typeof p.showCn === 'boolean') state.showCn = p.showCn;
+        if (typeof p.blindMode === 'boolean') state.blindMode = p.blindMode;
+        if (typeof p.rate === 'number') state.rate = p.rate;
+        if (p.lastId) state.currentId = p.lastId;
+      } catch {}
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify({
+          showRuby: state.showRuby,
+          showCn: state.showCn,
+          blindMode: state.blindMode,
+          rate: state.rate,
+          lastId: state.currentId,
+        }));
+      } catch {}
+    }
+
+    function loadUserData(vid) {
+      try {
+        const raw = localStorage.getItem(USERDATA_PREFIX + vid);
+        if (raw) {
+          const obj = JSON.parse(raw);
+          return { stars: obj.stars || {}, notes: obj.notes || {}, lastIdx: obj.lastIdx || 0 };
+        }
+      } catch {}
+      return { stars: {}, notes: {}, lastIdx: 0 };
+    }
+
+    function saveUserData() {
+      if (!state.currentId) return;
+      try {
+        localStorage.setItem(USERDATA_PREFIX + state.currentId, JSON.stringify(state.userData));
+      } catch {}
+    }
+
+    async function refreshCacheStatus() {
+      if (!('caches' in window)) return;
+      const cache = await caches.open(MEDIA_CACHE_NAME);
+      let cachedCount = 0;
+      for (const item of state.catalog) {
+        const vHit = await cache.match(absUrl(item.video_url));
+        const tHit = await cache.match(absUrl(item.transcript_url));
+        const ok = Boolean(vHit && tHit);
+        if (ok) cachedCount++;
+        state.cachedMap[item.id] = { cached: ok, size: item.video_size || 0 };
+      }
+      $('cachedCount').textContent = `${cachedCount}/${state.catalog.length}`;
+      renderLibSelect();
+      renderOfflineList();
+    }
+
+    function renderLibSelect() {
+      const sel = $('libSelect');
+      const prev = state.currentId;
+      sel.innerHTML = '';
+      if (!state.catalog.length) {
+        sel.innerHTML = '<option value="">暂无课程，点击右上角刷新</option>';
+        return;
+      }
+      for (const item of state.catalog) {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        const ok = state.cachedMap[item.id]?.cached;
+        opt.textContent = `${ok ? '✅ [已离线] ' : '☁️ '}${item.title} (${item.segment_count}句 · ${fmtTime(item.duration)})`;
+        sel.appendChild(opt);
+      }
+      if (prev && state.catalog.some((x) => x.id === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    async function fetchCatalog(forceNetwork = false) {
+      try {
+        const url = forceNetwork ? `./catalog.json?t=${Date.now()}` : './catalog.json';
+        const res = await fetch(url, forceNetwork ? { cache: 'no-store' } : {});
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        state.catalog = data.items || [];
+        localStorage.setItem('bili_listen_catalog_backup', JSON.stringify(data));
+      } catch (e) {
+        const backup = localStorage.getItem('bili_listen_catalog_backup');
+        if (backup) {
+          state.catalog = (JSON.parse(backup).items) || [];
+          showToast('当前离线，已加载本地课程目录');
+        } else {
+          showToast('无法加载课程目录，请联网后重试');
+        }
+      }
+      await refreshCacheStatus();
+      if (!state.currentId && state.catalog.length) {
+        // Prefer an already cached item if available
+        const firstCached = state.catalog.find((x) => state.cachedMap[x.id]?.cached);
+        state.currentId = (firstCached || state.catalog[0]).id;
+      }
+      if (state.currentId && state.catalog.some((x) => x.id === state.currentId)) {
+        $('libSelect').value = state.currentId;
+        await selectVideo(state.currentId);
+      }
+    }
+
+    async function downloadItemToCache(item, onProgress) {
+      if (!('caches' in window)) {
+        throw new Error('当前浏览器不支持 Cache Storage 离线缓存');
+      }
+      state.downloadingId = item.id;
+      const ctrl = new AbortController();
+      state.abortCtrl = ctrl;
+
+      try {
+        const cache = await caches.open(MEDIA_CACHE_NAME);
+
+        // 1. Download transcript.json
+        const trUrl = absUrl(item.transcript_url);
+        const trRes = await fetch(trUrl, { signal: ctrl.signal, cache: 'no-cache' });
+        if (!trRes.ok) throw new Error(`字幕下载失败 (${trRes.status})`);
+        await cache.put(trUrl, trRes.clone());
+
+        // 2. Download video.mp4 with streaming progress
+        const vidUrl = absUrl(item.video_url);
+        const vidRes = await fetch(vidUrl, { signal: ctrl.signal, cache: 'no-cache' });
+        if (!vidRes.ok) throw new Error(`视频下载失败 (${vidRes.status})`);
+
+        const total = Number(vidRes.headers.get('content-length')) || item.video_size || 0;
+        const reader = vidRes.body?.getReader ? vidRes.body.getReader() : null;
+        let blob;
+        if (reader) {
+          const chunks = [];
+          let received = 0;
+          let lastEmit = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.byteLength;
+            const now = performance.now();
+            if (now - lastEmit > 120 || received >= total) {
+              lastEmit = now;
+              if (onProgress) onProgress(received, total);
+            }
+          }
+          blob = new Blob(chunks, { type: 'video/mp4' });
+        } else {
+          blob = await vidRes.blob();
+          if (onProgress) onProgress(blob.size, blob.size);
+        }
+
+        const cachedResp = new Response(blob, {
+          status: 200,
+          statusText: 'OK',
+          headers: {
+            'Content-Type': 'video/mp4',
+            'Content-Length': String(blob.size),
+          },
+        });
+        await cache.put(vidUrl, cachedResp);
+        await refreshCacheStatus();
+        return true;
+      } finally {
+        state.downloadingId = null;
+        state.abortCtrl = null;
+      }
+    }
+
+    async function deleteItemFromCache(item) {
+      if (!('caches' in window)) return;
+      const cache = await caches.open(MEDIA_CACHE_NAME);
+      await cache.delete(absUrl(item.video_url));
+      await cache.delete(absUrl(item.transcript_url));
+      await refreshCacheStatus();
+      showToast(`已删除「${item.title}」的本地缓存`);
+      if (state.currentId === item.id) {
+        await selectVideo(item.id);
+      }
+    }
+
+    function revokeBlob() {
+      if (state.blobUrl) {
+        URL.revokeObjectURL(state.blobUrl);
+        state.blobUrl = null;
+      }
+    }
+
+    async function selectVideo(vid, allowStream = false) {
+      const item = state.catalog.find((x) => x.id === vid);
+      if (!item) return;
+      state.currentId = vid;
+      state.currentItem = item;
+      state.userData = loadUserData(vid);
+      savePrefs();
+
+      video.pause();
+      revokeBlob();
+
+      const cache = 'caches' in window ? await caches.open(MEDIA_CACHE_NAME) : null;
+      const trUrl = absUrl(item.transcript_url);
+      const vidUrl = absUrl(item.video_url);
+
+      // Load transcript (cache first, then network)
+      let trData = null;
+      try {
+        let trResp = cache ? await cache.match(trUrl) : null;
+        if (!trResp) trResp = await fetch(trUrl);
+        trData = await trResp.json();
+      } catch (e) {
+        showToast('字幕加载失败，请检查网络或重新下载');
+      }
+
+      state.segments = (trData && trData.segments) || [];
+      state.activeIdx = -1;
+      renderTranscript();
+
+      // Check cached video
+      const cachedVid = cache ? await cache.match(vidUrl) : null;
+      const overlay = $('downloadOverlay');
+      const pill = $('videoSourcePill');
+
+      if (cachedVid) {
+        overlay.classList.remove('show');
+        const blob = await cachedVid.blob();
+        state.blobUrl = URL.createObjectURL(blob);
+        state.usingLocalBlob = true;
+        video.src = state.blobUrl;
+        video.playbackRate = state.rate;
+        pill.textContent = '⚡ 平板本地零卡顿播放';
+        pill.className = 'video-status-pill pill-local';
+        pill.style.display = 'inline-block';
+      } else if (allowStream) {
+        overlay.classList.remove('show');
+        state.usingLocalBlob = false;
+        video.src = vidUrl;
+        video.playbackRate = state.rate;
+        pill.textContent = '🌐 在线流式播放（建议下载）';
+        pill.className = 'video-status-pill pill-online';
+        pill.style.display = 'inline-block';
+      } else {
+        video.removeAttribute('src');
+        video.load();
+        pill.style.display = 'none';
+        $('dlOverlayTitle').textContent = item.title;
+        $('dlOverlayDesc').textContent = `约 ${fmtMB(item.video_size)} · ${item.segment_count} 句 · 下载到平板本地后，逐句跳转、单句循环与倍速完全零卡顿，断网也能练。`;
+        $('dlOverlayBarWrap').style.display = 'none';
+        $('dlOverlayProgress').style.display = 'none';
+        $('btnDownloadCurrent').style.display = 'inline-flex';
+        $('btnStreamFallback').style.display = 'inline-flex';
+        $('btnCancelCurrentDl').style.display = 'none';
+        overlay.classList.add('show');
+      }
+
+      if (state.segments.length) {
+        const restoreIdx = Math.min(state.userData.lastIdx || 0, state.segments.length - 1);
+        setActiveSegment(restoreIdx, false);
+      } else {
+        $('focusIndex').textContent = '当前句：-';
+        $('focusJp').textContent = '暂无字幕';
+        $('focusCn').textContent = '';
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderFocus() {
+      const seg = state.segments[state.activeIdx];
+      if (!seg) return;
+      $('focusIndex').textContent = `当前句：#${state.activeIdx + 1} / ${state.segments.length}`;
+      $('focusTime').textContent = `${fmtTime(seg.start)} - ${fmtTime(seg.end)}`;
+      const jpEl = $('focusJp');
+      const cnEl = $('focusCn');
+      jpEl.innerHTML = state.showRuby && seg.ruby ? seg.ruby : escapeHtml(seg.jp);
+      cnEl.textContent = seg.cn || '';
+      cnEl.style.display = state.showCn ? 'block' : 'none';
+      jpEl.classList.toggle('blind-masked', state.blindMode);
+      cnEl.classList.toggle('blind-masked', state.blindMode);
+      $('focusBox').classList.remove('peeking');
+    }
+
+    function setActiveSegment(idx, scrollIntoView = true) {
+      if (idx < 0 || idx >= state.segments.length) return;
+      if (state.activeIdx === idx) return;
+      state.activeIdx = idx;
+      state.userData.lastIdx = idx;
+      saveUserData();
+      renderFocus();
+
+      const prev = document.querySelector('.seg-card.active');
+      if (prev) prev.classList.remove('active');
+      const cur = document.querySelector(`.seg-card[data-idx="${idx}"]`);
+      if (cur) {
+        cur.classList.add('active');
+        if (scrollIntoView) {
+          cur.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+
+    function jumpToSegment(idx, autoPlay = true) {
+      if (idx < 0 || idx >= state.segments.length) return;
+      if (!video.src) {
+        showToast('请先下载本集或点击在线播放');
+        return;
+      }
+      const seg = state.segments[idx];
+      setActiveSegment(idx, true);
+      video.currentTime = Math.max(0, (seg.start || 0) + 0.01);
+      video.playbackRate = state.rate;
+      if (autoPlay) {
+        video.play().catch(() => {});
+      }
+    }
+
+    function renderTranscript() {
+      const list = $('trList');
+      const q = state.search.trim().toLowerCase();
+      const stars = state.userData.stars || {};
+      const notes = state.userData.notes || {};
+      const starCount = Object.values(stars).filter(Boolean).length;
+
+      $('tabAll').textContent = `全部 (${state.segments.length})`;
+      $('tabStar').textContent = `★ 难句 (${starCount})`;
+      $('tabAll').classList.toggle('active', state.tab === 'all');
+      $('tabStar').classList.toggle('active', state.tab === 'star');
+
+      const frag = document.createDocumentFragment();
+      state.segments.forEach((seg, idx) => {
+        const isStar = Boolean(stars[idx]);
+        if (state.tab === 'star' && !isStar) return;
+        if (q) {
+          const hay = `${seg.jp || ''} ${seg.cn || ''} ${notes[idx] || ''}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+        const card = document.createElement('div');
+        card.className = 'seg-card' + (idx === state.activeIdx ? ' active' : '');
+        card.dataset.idx = String(idx);
+
+        const jpHtml = state.showRuby && seg.ruby ? seg.ruby : escapeHtml(seg.jp);
+        const blindCls = state.blindMode ? ' blind-masked' : '';
+        const cnHtml = state.showCn ? `<div class="seg-cn${blindCls}">${escapeHtml(seg.cn || '')}</div>` : '';
+        const noteHtml = notes[idx] ? `<div class="seg-note">📝 ${escapeHtml(notes[idx])}</div>` : '';
+
+        card.innerHTML = `
+          <div class="seg-head">
+            <span class="seg-badge">
+              <span class="seg-num">#${idx + 1}</span>
+              <span>${fmtTime(seg.start)} - ${fmtTime(seg.end)}</span>
+            </span>
+            <span class="seg-actions">
+              <button class="icon-btn ${isStar ? 'starred' : ''}" data-act="star" title="收藏难句">${isStar ? '★' : '☆'}</button>
+              <button class="icon-btn" data-act="note" title="编辑笔记">✏️</button>
+            </span>
+          </div>
+          <div class="seg-jp jp${blindCls}">${jpHtml}</div>
+          ${cnHtml}
+          ${noteHtml}
+        `;
+        frag.appendChild(card);
+      });
+
+      list.innerHTML = '';
+      list.appendChild(frag);
+    }
+
+    function syncToggleButtons() {
+      $('btnLoop').textContent = `🔁 单句循环: ${state.loopOne ? '开' : '关'}`;
+      $('btnLoop').classList.toggle('btn-active', state.loopOne);
+      $('btnPauseEnd').textContent = `⏸ 句末暂停: ${state.pauseAtEnd ? '开' : '关'}`;
+      $('btnPauseEnd').classList.toggle('btn-active', state.pauseAtEnd);
+      $('btnRuby').classList.toggle('btn-active', state.showRuby);
+      $('btnCn').classList.toggle('btn-active', state.showCn);
+      $('btnBlind').classList.toggle('btn-active', state.blindMode);
+      document.querySelectorAll('.speed-btn').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.rate) === state.rate);
+      });
+    }
+
+    function togglePlay() {
+      if (!video.src) {
+        showToast('请先点击「立即下载本集」');
+        return;
+      }
+      if (video.paused) {
+        video.playbackRate = state.rate;
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
+
+    function renderOfflineList() {
+      const wrap = $('dlList');
+      if (!wrap) return;
+      let cachedCount = 0;
+      let cachedBytes = 0;
+      let totalBytes = 0;
+
+      for (const it of state.catalog) {
+        totalBytes += it.video_size || 0;
+        if (state.cachedMap[it.id]?.cached) {
+          cachedCount++;
+          cachedBytes += it.video_size || 0;
+        }
+      }
+
+      const remainBytes = Math.max(0, totalBytes - cachedBytes);
+      $('dlSummaryInfo').innerHTML =
+        `已离线缓存 <strong>${cachedCount} / ${state.catalog.length}</strong> 集（已占 <strong>${fmtMB(cachedBytes)}</strong>）<br>` +
+        (remainBytes > 0 ? `剩余未下载：约 ${fmtMB(remainBytes)}` : '🎉 全部课程已下载到平板，可完全离线练习！');
+
+      $('btnDownloadAll').disabled = state.batchActive || remainBytes === 0;
+      $('btnDownloadAll').textContent = remainBytes > 0
+        ? `📥 一键下载全部 (${fmtMB(remainBytes)})`
+        : '✅ 已全部下载';
+
+      wrap.innerHTML = '';
+      for (const it of state.catalog) {
+        const isCached = Boolean(state.cachedMap[it.id]?.cached);
+        const isBusy = state.downloadingId === it.id;
+        const div = document.createElement('div');
+        div.className = 'dl-item';
+        div.innerHTML = `
+          <div class="dl-item-top">
+            <div style="min-width:0; flex:1;">
+              <div class="dl-item-title">${escapeHtml(it.title)}</div>
+              <div class="dl-item-meta">${fmtTime(it.duration)} · ${it.segment_count} 句 · 约 ${fmtMB(it.video_size)}</div>
+            </div>
+            <span class="status-tag ${isBusy ? 'tag-busy' : isCached ? 'tag-ok' : 'tag-none'}">
+              ${isBusy ? '下载中...' : isCached ? '✅ 已离线' : '未下载'}
+            </span>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            ${isCached
+              ? `<button class="btn btn-primary btn-sm" data-dl-act="play" data-id="${it.id}">▶ 立即练习</button>
+                 <button class="btn btn-danger btn-sm" data-dl-act="del" data-id="${it.id}">🗑 删除缓存</button>`
+              : `<button class="btn btn-green btn-sm" data-dl-act="get" data-id="${it.id}" ${state.downloadingId ? 'disabled' : ''}>📥 下载本集</button>`
+            }
+          </div>
+        `;
+        wrap.appendChild(div);
+      }
+    }
+
+    // --- Event bindings ---
+    video.addEventListener('timeupdate', () => {
+      const t = video.currentTime;
+      const segs = state.segments;
+      if (!segs.length) return;
+
+      const cur = segs[state.activeIdx];
+      if (cur && t >= cur.end - 0.05) {
+        if (state.loopOne) {
+          video.currentTime = cur.start;
+          return;
+        }
+        if (state.pauseAtEnd && !video.paused) {
+          video.pause();
+          return;
+        }
+      }
+
+      // Find active segment
+      if (cur && t >= cur.start && t < cur.end) return;
+      for (let i = 0; i < segs.length; i++) {
+        if (t >= segs[i].start && t < segs[i].end) {
+          setActiveSegment(i, true);
+          return;
+        }
+      }
+    });
+
+    video.addEventListener('play', () => {
+      $('btnPlayPause').textContent = '⏸ 暂停';
+    });
+    video.addEventListener('pause', () => {
+      $('btnPlayPause').textContent = '▶ 播放';
+    });
+
+    $('libSelect').addEventListener('change', (e) => {
+      e.target.blur();
+      selectVideo(e.target.value, false);
+    });
+
+    $('btnDownloadCurrent').addEventListener('click', async () => {
+      const item = state.currentItem;
+      if (!item || state.downloadingId) return;
+      $('btnDownloadCurrent').style.display = 'none';
+      $('btnStreamFallback').style.display = 'none';
+      $('btnCancelCurrentDl').style.display = 'inline-flex';
+      $('dlOverlayBarWrap').style.display = 'block';
+      $('dlOverlayProgress').style.display = 'block';
+      $('dlOverlayProgress').textContent = '正在连接并下载...';
+      try {
+        await downloadItemToCache(item, (got, tot) => {
+          const pct = tot > 0 ? Math.min(100, Math.round((got / tot) * 100)) : 0;
+          $('dlOverlayBar').style.width = `${pct}%`;
+          $('dlOverlayProgress').textContent = `${pct}% · ${fmtMB(got)} / ${fmtMB(tot)}`;
+        });
+        showToast('✅ 下载完成！开始本地零卡顿播放');
+        await selectVideo(item.id, false);
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          showToast('已取消下载');
+        } else {
+          showToast('下载失败：' + e.message);
+        }
+        await selectVideo(item.id, false);
+      }
+    });
+
+    $('btnCancelCurrentDl').addEventListener('click', () => {
+      if (state.abortCtrl) state.abortCtrl.abort();
+    });
+
+    $('btnStreamFallback').addEventListener('click', () => {
+      if (state.currentId) selectVideo(state.currentId, true);
+    });
+
+    $('btnPrev').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      jumpToSegment(Math.max(0, state.activeIdx - 1), true);
+    });
+    $('btnNext').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      jumpToSegment(Math.min(state.segments.length - 1, state.activeIdx + 1), true);
+    });
+    $('btnReplay').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      jumpToSegment(Math.max(0, state.activeIdx), true);
+    });
+    $('btnPlayPause').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      togglePlay();
+    });
+
+    $('speedGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.speed-btn');
+      if (!btn) return;
+      btn.blur();
+      state.rate = Number(btn.dataset.rate);
+      video.playbackRate = state.rate;
+      savePrefs();
+      syncToggleButtons();
+    });
+
+    $('btnLoop').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      state.loopOne = !state.loopOne;
+      if (state.loopOne) state.pauseAtEnd = false;
+      syncToggleButtons();
+    });
+    $('btnPauseEnd').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      state.pauseAtEnd = !state.pauseAtEnd;
+      if (state.pauseAtEnd) state.loopOne = false;
+      syncToggleButtons();
+    });
+    $('btnRuby').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      state.showRuby = !state.showRuby;
+      savePrefs();
+      syncToggleButtons();
+      renderFocus();
+      renderTranscript();
+    });
+    $('btnCn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      state.showCn = !state.showCn;
+      savePrefs();
+      syncToggleButtons();
+      renderFocus();
+      renderTranscript();
+    });
+    $('btnBlind').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      state.blindMode = !state.blindMode;
+      savePrefs();
+      syncToggleButtons();
+      renderFocus();
+      renderTranscript();
+    });
+
+    $('focusBox').addEventListener('click', () => {
+      if (state.blindMode) {
+        $('focusBox').classList.toggle('peeking');
+      } else {
+        jumpToSegment(Math.max(0, state.activeIdx), true);
+      }
+    });
+
+    $('tabAll').addEventListener('click', () => { state.tab = 'all'; renderTranscript(); });
+    $('tabStar').addEventListener('click', () => { state.tab = 'star'; renderTranscript(); });
+    $('searchInput').addEventListener('input', (e) => { state.search = e.target.value; renderTranscript(); });
+
+    $('trList').addEventListener('click', (e) => {
+      const card = e.target.closest('.seg-card');
+      if (!card) return;
+      const idx = Number(card.dataset.idx);
+      const actBtn = e.target.closest('[data-act]');
+      if (actBtn) {
+        e.stopPropagation();
+        const act = actBtn.dataset.act;
+        if (act === 'star') {
+          state.userData.stars[idx] = !state.userData.stars[idx];
+          saveUserData();
+          renderTranscript();
+        } else if (act === 'note') {
+          state.editingSegIdx = idx;
+          $('notePreviewJp').textContent = state.segments[idx]?.jp || '';
+          $('noteInput').value = state.userData.notes[idx] || '';
+          $('noteModal').classList.add('open');
+        }
+        return;
+      }
+      jumpToSegment(idx, true);
+    });
+
+    // Offline Manager Modal
+    $('btnOfflineMgr').addEventListener('click', () => {
+      renderOfflineList();
+      $('offlineModal').classList.add('open');
+    });
+    $('btnCloseOffline').addEventListener('click', () => $('offlineModal').classList.remove('open'));
+    $('btnRefresh').addEventListener('click', async () => {
+      showToast('正在检查最新课程...');
+      await fetchCatalog(true);
+      showToast(`目录已更新，共 ${state.catalog.length} 套课程`);
+    });
+    $('btnRefreshModal').addEventListener('click', async () => {
+      showToast('正在检查最新课程...');
+      await fetchCatalog(true);
+      showToast(`目录已更新，共 ${state.catalog.length} 套课程`);
+    });
+
+    $('dlList').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-dl-act]');
+      if (!btn) return;
+      const act = btn.dataset.dlAct;
+      const id = btn.dataset.id;
+      const item = state.catalog.find((x) => x.id === id);
+      if (!item) return;
+
+      if (act === 'play') {
+        $('offlineModal').classList.remove('open');
+        $('libSelect').value = id;
+        await selectVideo(id, false);
+      } else if (act === 'del') {
+        if (confirm(`确定删除「${item.title}」的本地缓存吗？`)) {
+          await deleteItemFromCache(item);
+        }
+      } else if (act === 'get') {
+        if (state.downloadingId) return;
+        const wrap = $('batchProgressWrap');
+        wrap.style.display = 'flex';
+        $('btnStopBatch').style.display = 'inline-flex';
+        renderOfflineList();
+        try {
+          await downloadItemToCache(item, (got, tot) => {
+            const pct = tot > 0 ? Math.min(100, Math.round((got / tot) * 100)) : 0;
+            $('batchProgressBar').style.width = `${pct}%`;
+            $('batchProgressText').textContent = `正在下载「${item.title}」：${pct}% (${fmtMB(got)} / ${fmtMB(tot)})`;
+          });
+          showToast(`✅ 「${item.title}」下载完成！`);
+          if (state.currentId === item.id) await selectVideo(item.id, false);
+        } catch (err) {
+          showToast(err.name === 'AbortError' ? '已取消下载' : '下载失败：' + err.message);
+        } finally {
+          wrap.style.display = 'none';
+          $('btnStopBatch').style.display = 'none';
+          renderOfflineList();
+        }
+      }
+    });
+
+    $('btnDownloadAll').addEventListener('click', async () => {
+      if (state.batchActive || state.downloadingId) return;
+      const pending = state.catalog.filter((x) => !state.cachedMap[x.id]?.cached);
+      if (!pending.length) return;
+      state.batchActive = true;
+      const wrap = $('batchProgressWrap');
+      wrap.style.display = 'flex';
+      $('btnStopBatch').style.display = 'inline-flex';
+      renderOfflineList();
+
+      let doneCount = 0;
+      for (const item of pending) {
+        if (!state.batchActive) break;
+        renderOfflineList();
+        try {
+          await downloadItemToCache(item, (got, tot) => {
+            const pct = tot > 0 ? Math.min(100, Math.round((got / tot) * 100)) : 0;
+            const overall = Math.round(((doneCount + pct / 100) / pending.length) * 100);
+            $('batchProgressBar').style.width = `${overall}%`;
+            $('batchProgressText').textContent = `[${doneCount + 1}/${pending.length}] ${item.title} · ${pct}% (${fmtMB(got)}/${fmtMB(tot)})`;
+          });
+          doneCount++;
+        } catch (err) {
+          if (err.name === 'AbortError') {
+            showToast('已停止批量下载');
+          } else {
+            showToast(`下载「${item.title}」失败：${err.message}`);
+          }
+          break;
+        }
+      }
+
+      state.batchActive = false;
+      wrap.style.display = 'none';
+      $('btnStopBatch').style.display = 'none';
+      await refreshCacheStatus();
+      if (doneCount === pending.length) {
+        showToast('🎉 全部课程已离线下载完成，现在可零卡顿练习！', 3200);
+      }
+      if (state.currentId) await selectVideo(state.currentId, false);
+    });
+
+    $('btnStopBatch').addEventListener('click', () => {
+      state.batchActive = false;
+      if (state.abortCtrl) state.abortCtrl.abort();
+    });
+
+    // Note Modal
+    $('btnCloseNote').addEventListener('click', () => $('noteModal').classList.remove('open'));
+    $('btnCancelNote').addEventListener('click', () => $('noteModal').classList.remove('open'));
+    $('btnSaveNote').addEventListener('click', () => {
+      if (state.editingSegIdx >= 0) {
+        const val = $('noteInput').value.trim();
+        if (val) state.userData.notes[state.editingSegIdx] = val;
+        else delete state.userData.notes[state.editingSegIdx];
+        saveUserData();
+        renderTranscript();
+      }
+      $('noteModal').classList.remove('open');
+    });
+
+    // Capture-phase keyboard shortcuts (for tablet Bluetooth keyboards)
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        togglePlay();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        jumpToSegment(Math.max(0, state.activeIdx - 1), true);
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        jumpToSegment(Math.min(state.segments.length - 1, state.activeIdx + 1), true);
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        jumpToSegment(Math.max(0, state.activeIdx), true);
+      } else if (e.key === 'l' || e.key === 'L') {
+        e.preventDefault();
+        $('btnLoop').click();
+      } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        $('btnPauseEnd').click();
+      } else if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        $('btnBlind').click();
+      }
+    }, true);
+
+    window.addEventListener('keyup', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    // Online/Offline badge
+    function updateNetBadge() {
+      const b = $('netBadge');
+      if (navigator.onLine) {
+        b.textContent = '已联网';
+        b.style.background = 'rgba(16, 185, 129, 0.18)';
+        b.style.color = '#6ee7b7';
+      } else {
+        b.textContent = '离线模式';
+        b.style.background = 'rgba(245, 158, 11, 0.22)';
+        b.style.color = '#fcd34d';
+      }
+    }
+    window.addEventListener('online', updateNetBadge);
+    window.addEventListener('offline', updateNetBadge);
+
+    // Init
+    (async () => {
+      loadPrefs();
+      syncToggleButtons();
+      updateNetBadge();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      }
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+      await fetchCatalog(false);
+    })();
+  </script>
+</body>
+</html>
