@@ -7,14 +7,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0e121c" />
   <title>东川 N5 面试条件反射特训（马颖轩定制）</title>
-  <link rel="stylesheet" href="./style.css?v=2" />
+  <link rel="stylesheet" href="./style.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Sticky Bar -->
     <header class="topbar">
       <div class="brand-wrap">
-        <div class="brand-title">🎙️ 东川 N5 面试条件反射训练</div>
+        <div class="brand-title">🎙️ 东川 N5 面试特训 &amp; 磨耳朵</div>
         <div class="brand-sub" id="streakSub">马颖轩定制 · 今日已练 0 题</div>
       </div>
       <div class="speed-group" aria-label="日语语速">
@@ -30,8 +30,90 @@
       <button id="dismissBannerBtn" type="button">知道了</button>
     </div>
 
+    <!-- Tab 0: 磨耳朵连播（支持息屏/耳机控制） -->
+    <section id="tab-ear" class="tab-panel">
+      <div class="chip-row" id="earCatChips"></div>
+
+      <div class="card ear-player-card" id="earPlayerCard">
+        <div class="ear-status-row">
+          <span class="ear-phase-pill" id="earPhasePill">⏸ 待播放 · 真人双语磨耳朵</span>
+          <span class="progress-txt" id="earCounter">1 / 120</span>
+        </div>
+
+        <div class="reveal-label">考官提问</div>
+        <div class="jp-ruby-line" id="earQRuby"></div>
+        <div class="zh-sub" id="earQZh"></div>
+
+        <div class="reveal-box" style="margin-top:10px;">
+          <div class="reveal-label">我的标准 N5 回答</div>
+          <div class="jp-ruby-line" id="earARuby"></div>
+          <div class="zh-sub" id="earAZh"></div>
+          <div class="flash-note" id="earNote"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-sm" id="earPrevBtn" type="button">⏮ 上一题</button>
+          <button class="btn btn-primary" id="earToggleBtn" type="button" style="flex:2;">▶ 开始连播磨耳朵</button>
+          <button class="btn btn-sm" id="earNextBtn" type="button">下一题 ⏭</button>
+        </div>
+
+        <div class="ear-lock-tip">
+          📱 <b>支持息屏与蓝牙耳机控制：</b>点开始播放后直接锁屏或切微信后台也能持续播；锁屏界面可直接点上一题/下一题/暂停。
+        </div>
+      </div>
+
+      <div class="ear-settings-box">
+        <div class="ear-setting-row">
+          <span class="ear-setting-lbl">🗣️ 问题日语读几遍</span>
+          <div class="timer-pills" id="earQRepPills">
+            <button class="mini-pill" data-val="0">0遍</button>
+            <button class="mini-pill" data-val="1">1遍</button>
+            <button class="mini-pill active" data-val="2">2遍</button>
+            <button class="mini-pill" data-val="3">3遍</button>
+          </div>
+        </div>
+        <div class="ear-setting-row">
+          <span class="ear-setting-lbl">💬 回答日语读几遍</span>
+          <div class="timer-pills" id="earARepPills">
+            <button class="mini-pill" data-val="1">1遍</button>
+            <button class="mini-pill active" data-val="2">2遍</button>
+            <button class="mini-pill" data-val="3">3遍</button>
+          </div>
+        </div>
+        <div class="ear-setting-row">
+          <span class="ear-setting-lbl">🇨🇳 中间加读中文提示</span>
+          <div class="timer-pills" id="earZhPills">
+            <button class="mini-pill active" data-val="1">读中文</button>
+            <button class="mini-pill" data-val="0">纯日语</button>
+          </div>
+        </div>
+        <div class="ear-setting-row">
+          <span class="ear-setting-lbl">⏸️ 留出思考停顿</span>
+          <div class="timer-pills" id="earPausePills">
+            <button class="mini-pill" data-val="800">短(0.8s)</button>
+            <button class="mini-pill active" data-val="1500">中(1.5s)</button>
+            <button class="mini-pill" data-val="2500">长(2.5s)</button>
+          </div>
+        </div>
+        <div class="ear-setting-row">
+          <span class="ear-setting-lbl">🔁 连播顺序</span>
+          <div class="timer-pills" id="earLoopPills">
+            <button class="mini-pill active" data-val="seq">顺序连播</button>
+            <button class="mini-pill" data-val="shuffle">随机乱序</button>
+            <button class="mini-pill" data-val="single">单题循环</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-bar" style="margin-top:12px;">
+        <span style="font-size:13.5px;font-weight:700;">📜 题目列表（点任意题立刻跳播）</span>
+        <span class="progress-txt" id="earListCount">120 题</span>
+      </div>
+      <div class="ear-track-list" id="earTrackList"></div>
+    </section>
+
     <!-- Tab 1: 闪卡特训 -->
-    <section id="tab-flash" class="tab-panel">
+    <section id="tab-flash" class="tab-panel hidden">
       <div class="chip-row" id="flashDeckChips"></div>
       <div class="sub-bar">
         <div class="timer-pills" id="timerModePills">
@@ -181,7 +263,11 @@
 
   <!-- Fixed Bottom Navigation -->
   <nav class="bottom-nav">
-    <button class="nav-item active" data-tab="flash" type="button">
+    <button class="nav-item active" data-tab="ear" type="button">
+      <span class="ico">🎧</span>
+      <span>磨耳朵</span>
+    </button>
+    <button class="nav-item" data-tab="flash" type="button">
       <span class="ico">⚡</span>
       <span>闪卡</span>
     </button>
@@ -200,8 +286,10 @@
     </button>
   </nav>
 
-  <script src="./data.js?v=2"></script>
-  <script src="./audio-map.js?v=2"></script>
-  <script src="./app.js?v=2"></script>
+  <script src="./data.js?v=3"></script>
+  <script src="./ear-data.js?v=3"></script>
+  <script src="./audio-map.js?v=3"></script>
+  <script src="./ear-map.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>

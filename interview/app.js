@@ -16,7 +16,16 @@
       streak: 1,
       lastDate: todayStr(),
       todayCount: 0,
-      mistakes: {} // key -> { type: "flash"|"listen", deck?: string, itemId: string, count: number }
+      mistakes: {}, // key -> { type: "flash"|"listen", deck?: string, itemId: string, count: number }
+      ear: {
+        cat: "all",
+        idx: 0,
+        qRepeats: 2,
+        aRepeats: 2,
+        speakZh: true,
+        pauseMs: 1500,
+        loopMode: "seq"
+      }
     };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -32,12 +41,22 @@
         streak = diffDays === 1 ? streak + 1 : 1;
         todayCount = 0;
       }
+      const parsedEar = parsed.ear && typeof parsed.ear === "object" ? parsed.ear : {};
       return {
         rate: Number(parsed.rate) || 0.9,
         streak,
         lastDate: t,
         todayCount,
-        mistakes: parsed.mistakes && typeof parsed.mistakes === "object" ? parsed.mistakes : {}
+        mistakes: parsed.mistakes && typeof parsed.mistakes === "object" ? parsed.mistakes : {},
+        ear: {
+          cat: parsedEar.cat || "all",
+          idx: Number(parsedEar.idx) || 0,
+          qRepeats: parsedEar.qRepeats !== undefined ? Number(parsedEar.qRepeats) : 2,
+          aRepeats: Number(parsedEar.aRepeats) || 2,
+          speakZh: parsedEar.speakZh !== undefined ? Boolean(parsedEar.speakZh) : true,
+          pauseMs: Number(parsedEar.pauseMs) || 1500,
+          loopMode: parsedEar.loopMode || "seq"
+        }
       };
     } catch (_) {
       return fallback;
@@ -93,16 +112,67 @@
     return out;
   }
 
-  // --- Studio MP3 Audio Pack Engine (with Range fetch + local cache + fallback) ---
+  // --- Lock-Screen-Safe Studio MP3 Audio Engine ---
+  if ("audioSession" in navigator) {
+    try { navigator.audioSession.type = "playback"; } catch {}
+  }
+
+  function makeSilenceWavUrl(durationMs) {
+    const sampleRate = 16000;
+    const numSamples = Math.max(1, Math.round((sampleRate * durationMs) / 1000));
+    const dataSize = numSamples * 2;
+    const buf = new ArrayBuffer(44 + dataSize);
+    const v = new DataView(buf);
+    const writeStr = (off, s) => {
+      for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i));
+    };
+    writeStr(0, "RIFF");
+    v.setUint32(4, 36 + dataSize, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true);
+    writeStr(36, "data");
+    v.setUint32(24, sampleRate, true);
+    v.setUint32(28, sampleRate * 2, true);
+    v.setUint16(32, 2, true);
+    v.setUint16(34, 16, true);
+    v.setUint32(40, dataSize, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+
+  const SILENCE_URLS = {
+    60: makeSilenceWavUrl(60),
+    600: makeSilenceWavUrl(600),
+    800: makeSilenceWavUrl(800),
+    1500: makeSilenceWavUrl(1500),
+    2500: makeSilenceWavUrl(2500)
+  };
+
+  function getSilenceUrl(ms) {
+    return SILENCE_URLS[ms] || (SILENCE_URLS[ms] = makeSilenceWavUrl(ms));
+  }
+
+  // Persistent DOM <audio> keeps iOS/Android playback alive when screen locks or switching apps
+  const mainAudio = document.createElement("audio");
+  mainAudio.preload = "auto";
+  mainAudio.setAttribute("playsinline", "");
+  mainAudio.setAttribute("webkit-playsinline", "");
+  mainAudio.style.display = "none";
+  document.body.appendChild(mainAudio);
+
   const AUDIO_MAP = window.INTERVIEW_AUDIO_MAP || {};
-  const PACK_URL = "./audio-pack.bin?v=2";
+  const EAR_AUDIO_MAP = window.EAR_AUDIO_MAP || {};
+  const PACK_SPECS = {
+    main: { map: AUDIO_MAP, url: "./audio-pack.bin?v=2", fullPromise: null },
+    ear: { map: EAR_AUDIO_MAP, url: "./ear-pack.bin?v=3", fullPromise: null }
+  };
   const blobUrlCache = new Map();
   const pendingSliceLoads = new Map();
-  let fullPackPromise = null;
-  const mainAudio = new Audio();
-  mainAudio.preload = "auto";
-  mainAudio.playsInline = true;
   let activePlayToken = 0;
+  let audioWatchdog = null;
+  let earStopHook = null;
 
   let jaVoice = null;
   let bannerDismissed = false;
@@ -133,32 +203,29 @@
     }
   }
 
-  function loadFullPack() {
-    if (fullPackPromise) return fullPackPromise;
-    fullPackPromise = fetch(PACK_URL).then((res) => {
-      if (!res.ok) throw new Error("pack fetch failed");
-      return res.arrayBuffer();
-    });
-    return fullPackPromise;
+  function getPackSpecForKey(key) {
+    if (key && /^(eq|ez|ea):/.test(key)) return PACK_SPECS.ear;
+    return PACK_SPECS.main;
   }
 
   function loadAudioSliceUrl(key) {
-    const entry = AUDIO_MAP[key];
+    const spec = getPackSpecForKey(key);
+    const entry = spec.map[key];
     if (!entry || !window.location.protocol.startsWith("http")) return Promise.resolve(null);
     if (blobUrlCache.has(key)) return Promise.resolve(blobUrlCache.get(key));
     if (pendingSliceLoads.has(key)) return pendingSliceLoads.get(key);
 
     const [offset, length] = entry;
     const end = offset + length - 1;
-    const p = (fullPackPromise
-      ? fullPackPromise.then((buf) => buf.slice(offset, offset + length))
-      : fetch(PACK_URL, { headers: { Range: `bytes=${offset}-${end}` } }).then(async (res) => {
+    const p = (spec.fullPromise
+      ? spec.fullPromise.then((buf) => buf.slice(offset, offset + length))
+      : fetch(spec.url, { headers: { Range: `bytes=${offset}-${end}` } }).then(async (res) => {
           if (res.status === 206) {
             return await res.arrayBuffer();
           }
           if (res.ok) {
             const fullBuf = await res.arrayBuffer();
-            fullPackPromise = Promise.resolve(fullBuf);
+            spec.fullPromise = Promise.resolve(fullBuf);
             return fullBuf.slice(offset, offset + length);
           }
           return null;
@@ -180,8 +247,16 @@
   }
 
   function prefetchAudioKey(key) {
-    if (key && AUDIO_MAP[key] && !blobUrlCache.has(key)) {
+    const spec = getPackSpecForKey(key);
+    if (key && spec.map[key] && !blobUrlCache.has(key)) {
       loadAudioSliceUrl(key);
+    }
+  }
+
+  function clearWatchdog() {
+    if (audioWatchdog) {
+      clearTimeout(audioWatchdog);
+      audioWatchdog = null;
     }
   }
 
@@ -211,8 +286,12 @@
     }
   }
 
-  function stopPlayback() {
+  function stopPlayback(fromEar) {
     activePlayToken += 1;
+    clearWatchdog();
+    if (!fromEar && earStopHook) earStopHook();
+    mainAudio.onended = null;
+    mainAudio.onerror = null;
     try {
       mainAudio.pause();
       mainAudio.currentTime = 0;
@@ -222,39 +301,71 @@
     }
   }
 
+  function playUrlOnce(url, rate, token, onComplete) {
+    if (activePlayToken !== token) return;
+    if ("audioSession" in navigator) {
+      try { navigator.audioSession.type = "playback"; } catch {}
+    }
+    clearWatchdog();
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearWatchdog();
+      mainAudio.onended = null;
+      mainAudio.onerror = null;
+      if (activePlayToken === token && onComplete) onComplete(ok);
+    };
+
+    const applyRate = () => {
+      try {
+        mainAudio.defaultPlaybackRate = rate;
+        mainAudio.playbackRate = rate;
+      } catch {}
+    };
+
+    mainAudio.onended = () => finish(true);
+    mainAudio.onerror = () => finish(false);
+    audioWatchdog = setTimeout(() => finish(true), 18000);
+
+    try {
+      applyRate();
+      mainAudio.src = url;
+      applyRate();
+      const pr = mainAudio.play();
+      if (pr && typeof pr.then === "function") {
+        pr.then(applyRate).catch(() => finish(false));
+      }
+    } catch (_) {
+      finish(false);
+    }
+  }
+
   function playAudioKey(audioKey, fallbackText, rateOverride) {
-    stopPlayback();
+    stopPlayback(false);
     const myToken = activePlayToken;
     const rate = rateOverride || state.rate || 0.9;
+    const spec = getPackSpecForKey(audioKey);
 
-    if (!audioKey || !AUDIO_MAP[audioKey] || !window.location.protocol.startsWith("http")) {
+    if (!audioKey || !spec.map[audioKey] || !window.location.protocol.startsWith("http")) {
       speakFallbackTTS(fallbackText, rate);
       return;
     }
 
-    const playBlobUrl = (blobUrl) => {
+    const run = (blobUrl) => {
       if (activePlayToken !== myToken) return;
-      mainAudio.src = blobUrl;
-      mainAudio.playbackRate = rate;
-      const pr = mainAudio.play();
-      if (pr && typeof pr.catch === "function") {
-        pr.catch(() => {
-          if (activePlayToken === myToken) speakFallbackTTS(fallbackText, rate);
-        });
+      if (!blobUrl) {
+        speakFallbackTTS(fallbackText, rate);
+        return;
       }
+      playUrlOnce(blobUrl, rate, myToken, (ok) => {
+        if (!ok && activePlayToken === myToken) speakFallbackTTS(fallbackText, rate);
+      });
     };
 
     const cached = blobUrlCache.get(audioKey);
-    if (cached) {
-      playBlobUrl(cached);
-      return;
-    }
-
-    loadAudioSliceUrl(audioKey).then((blobUrl) => {
-      if (activePlayToken !== myToken) return;
-      if (blobUrl) playBlobUrl(blobUrl);
-      else speakFallbackTTS(fallbackText, rate);
-    });
+    if (cached) run(cached);
+    else loadAudioSliceUrl(audioKey).then(run);
   }
 
   function shuffleArr(arr) {
@@ -311,6 +422,304 @@
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
+
+  // =========================================================
+  // TAB 0: LOCK-SCREEN CONTINUOUS Q&A EAR TRAINER
+  // =========================================================
+  let earList = [];
+  let earPlaying = false;
+  let earSteps = [];
+  let earStepIdx = 0;
+
+  earStopHook = () => {
+    if (earPlaying) {
+      earPlaying = false;
+      updateEarControlsUI("⏸ 已暂停");
+      if ("mediaSession" in navigator) {
+        try { navigator.mediaSession.playbackState = "paused"; } catch {}
+      }
+    }
+  };
+
+  function getFilteredEarList(cat) {
+    const items = window.EAR_ITEMS || [];
+    if (!cat || cat === "all") return items;
+    return items.filter((it) => it.cat === cat);
+  }
+
+  function renderEarCategoryChips() {
+    const wrap = document.getElementById("earCatChips");
+    const cats = window.EAR_CATEGORIES || [];
+    wrap.innerHTML = cats
+      .map((c) => `<button class="chip ${c.id === state.ear.cat ? "active" : ""}" data-ecat="${escapeHtml(c.id)}" type="button">${escapeHtml(c.label)}</button>`)
+      .join("");
+    wrap.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ear.cat = btn.dataset.ecat;
+        state.ear.idx = 0;
+        saveState();
+        earList = getFilteredEarList(state.ear.cat);
+        renderEarCategoryChips();
+        renderEarView();
+        if (earPlaying) startEarPlaybackFromCurrent();
+      });
+    });
+  }
+
+  function prefetchEarUpcoming() {
+    for (let k = 0; k < 3 && earList.length > 0; k++) {
+      const it = earList[(state.ear.idx + k) % earList.length];
+      if (!it) continue;
+      prefetchAudioKey(`eq:${it.id}`);
+      prefetchAudioKey(`ez:${it.id}`);
+      prefetchAudioKey(`ea:${it.id}`);
+    }
+  }
+
+  function updateEarMediaSession(item) {
+    if (!("mediaSession" in navigator) || !item) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${item.q_jp}`,
+        artist: `${item.q_zh} → ${item.a_zh}`,
+        album: "东川 N5 面试磨耳朵"
+      });
+      navigator.mediaSession.playbackState = earPlaying ? "playing" : "paused";
+    } catch {}
+  }
+
+  function updateEarControlsUI(phaseLabel) {
+    const card = document.getElementById("earPlayerCard");
+    card.classList.toggle("ear-playing", earPlaying);
+    document.getElementById("earPhasePill").textContent = phaseLabel || (earPlaying ? "🔊 连播中" : "⏸ 待播放 · 真人双语磨耳朵");
+    const tbtn = document.getElementById("earToggleBtn");
+    tbtn.textContent = earPlaying ? "⏸ 暂停磨耳朵" : "▶ 开始连播磨耳朵";
+    tbtn.classList.toggle("btn-amber", earPlaying);
+    tbtn.classList.toggle("btn-primary", !earPlaying);
+  }
+
+  function renderEarView() {
+    earList = getFilteredEarList(state.ear.cat);
+    if (!earList.length) return;
+    if (state.ear.idx >= earList.length || state.ear.idx < 0) state.ear.idx = 0;
+    const item = earList[state.ear.idx];
+
+    document.getElementById("earCounter").textContent = `${state.ear.idx + 1} / ${earList.length}`;
+    document.getElementById("earListCount").textContent = `${earList.length} 题`;
+    document.getElementById("earQRuby").innerHTML = renderRuby(item.q_ruby);
+    document.getElementById("earQZh").textContent = item.q_zh;
+    document.getElementById("earARuby").innerHTML = renderRuby(item.a_jp);
+    document.getElementById("earAZh").textContent = item.a_zh;
+    document.getElementById("earNote").textContent = item.note ? `💡 ${item.note}` : "";
+
+    const trackListEl = document.getElementById("earTrackList");
+    trackListEl.innerHTML = earList
+      .map((it, idx) => `
+        <div class="ear-track-item ${idx === state.ear.idx ? "active" : ""}" data-eidx="${idx}">
+          <span class="ear-track-num">#${idx + 1}</span>
+          <div class="ear-track-main">
+            <div class="ear-track-q">${escapeHtml(it.q_jp)}</div>
+            <div class="ear-track-zh">${escapeHtml(it.q_zh)} → ${escapeHtml(it.a_zh)}</div>
+          </div>
+        </div>
+      `)
+      .join("");
+    trackListEl.querySelectorAll(".ear-track-item").forEach((row) => {
+      row.addEventListener("click", () => {
+        state.ear.idx = Number(row.dataset.eidx) || 0;
+        saveState();
+        renderEarView();
+        startEarPlaybackFromCurrent();
+      });
+    });
+
+    updateEarControlsUI();
+    updateEarMediaSession(item);
+    prefetchEarUpcoming();
+  }
+
+  function buildEarItemSteps(item) {
+    const steps = [];
+    const qRep = Math.max(0, Number(state.ear.qRepeats) || 0);
+    const aRep = Math.max(1, Number(state.ear.aRepeats) || 2);
+    const pauseMs = Number(state.ear.pauseMs) || 1500;
+
+    for (let i = 1; i <= qRep; i++) {
+      steps.push({ kind: "audio", key: `eq:${item.id}`, rate: state.rate, label: `🗣️ 问题日语 (${i}/${qRep})` });
+      if (i < qRep || state.ear.speakZh) {
+        steps.push({ kind: "silence", ms: 600, label: `🗣️ 问题日语 (${i}/${qRep})` });
+      }
+    }
+    if (state.ear.speakZh) {
+      steps.push({ kind: "audio", key: `ez:${item.id}`, rate: 1.0, label: "🇨🇳 中文提示（思考作答）" });
+      steps.push({ kind: "silence", ms: pauseMs, label: "⏸️ 开口试答时间..." });
+    } else if (qRep > 0) {
+      steps.push({ kind: "silence", ms: pauseMs, label: "⏸️ 开口试答时间..." });
+    }
+
+    for (let j = 1; j <= aRep; j++) {
+      steps.push({ kind: "audio", key: `ea:${item.id}`, rate: state.rate, label: `💬 标准回答 (${j}/${aRep})` });
+      steps.push({
+        kind: "silence",
+        ms: j < aRep ? 600 : 1500,
+        label: j < aRep ? `💬 标准回答 (${j}/${aRep})` : "⏭ 准备下一题..."
+      });
+    }
+    return steps;
+  }
+
+  function advanceToNextEarItem(dir) {
+    if (!earList.length) return;
+    if (state.ear.loopMode === "single") {
+      // keep same index
+    } else if (state.ear.loopMode === "shuffle" && earList.length > 1) {
+      let nextIdx = state.ear.idx;
+      while (nextIdx === state.ear.idx) {
+        nextIdx = Math.floor(Math.random() * earList.length);
+      }
+      state.ear.idx = nextIdx;
+    } else {
+      state.ear.idx = (state.ear.idx + (dir || 1) + earList.length) % earList.length;
+    }
+    saveState();
+    renderEarView();
+    if (earPlaying) {
+      earSteps = buildEarItemSteps(earList[state.ear.idx]);
+      earStepIdx = 0;
+      runNextEarStep(activePlayToken);
+    }
+  }
+
+  function runNextEarStep(myToken) {
+    if (!earPlaying || activePlayToken !== myToken) return;
+    if (earStepIdx >= earSteps.length) {
+      bumpPracticeCount();
+      advanceToNextEarItem(1);
+      return;
+    }
+
+    const st = earSteps[earStepIdx];
+    earStepIdx += 1;
+    updateEarControlsUI(st.label);
+
+    if (st.kind === "silence") {
+      playUrlOnce(getSilenceUrl(st.ms), 1.0, myToken, () => {
+        if (earPlaying && activePlayToken === myToken) runNextEarStep(myToken);
+      });
+      return;
+    }
+
+    const cached = blobUrlCache.get(st.key);
+    if (cached) {
+      playUrlOnce(cached, st.rate || 0.9, myToken, () => {
+        if (earPlaying && activePlayToken === myToken) runNextEarStep(myToken);
+      });
+    } else {
+      loadAudioSliceUrl(st.key).then((url) => {
+        if (!earPlaying || activePlayToken !== myToken) return;
+        if (url) {
+          playUrlOnce(url, st.rate || 0.9, myToken, () => {
+            if (earPlaying && activePlayToken === myToken) runNextEarStep(myToken);
+          });
+        } else {
+          // Graceful step skip if single slice fails offline
+          runNextEarStep(myToken);
+        }
+      });
+    }
+  }
+
+  function startEarPlaybackFromCurrent() {
+    earList = getFilteredEarList(state.ear.cat);
+    if (!earList.length) return;
+    stopPlayback(true);
+    earPlaying = true;
+    const item = earList[state.ear.idx];
+    earSteps = buildEarItemSteps(item);
+    earStepIdx = 0;
+    const myToken = activePlayToken;
+    updateEarControlsUI("🔊 正在准备连续播放...");
+    updateEarMediaSession(item);
+    prefetchEarUpcoming();
+
+    // Synchronously unlock persistent <audio> inside the user gesture before async fetch
+    playUrlOnce(getSilenceUrl(60), 1.0, myToken, () => {
+      if (earPlaying && activePlayToken === myToken) runNextEarStep(myToken);
+    });
+  }
+
+  function toggleEarPlayback() {
+    if (earPlaying) {
+      stopPlayback(false);
+    } else {
+      startEarPlaybackFromCurrent();
+    }
+  }
+
+  document.getElementById("earToggleBtn").addEventListener("click", toggleEarPlayback);
+  document.getElementById("earPrevBtn").addEventListener("click", () => {
+    if (!earList.length) return;
+    const wasPlaying = earPlaying;
+    stopPlayback(true);
+    state.ear.idx = (state.ear.idx - 1 + earList.length) % earList.length;
+    saveState();
+    earPlaying = wasPlaying;
+    renderEarView();
+    if (wasPlaying) startEarPlaybackFromCurrent();
+  });
+  document.getElementById("earNextBtn").addEventListener("click", () => {
+    if (!earList.length) return;
+    const wasPlaying = earPlaying;
+    stopPlayback(true);
+    state.ear.idx = (state.ear.idx + 1) % earList.length;
+    saveState();
+    earPlaying = wasPlaying;
+    renderEarView();
+    if (wasPlaying) startEarPlaybackFromCurrent();
+  });
+
+  function bindEarSettingPills(containerId, key, parseFn) {
+    const wrap = document.getElementById(containerId);
+    const syncActive = () => {
+      const cur = String(parseFn ? (state.ear[key] ? 1 : 0) : state.ear[key]);
+      wrap.querySelectorAll(".mini-pill").forEach((p) =>
+        p.classList.toggle("active", p.dataset.val === cur)
+      );
+    };
+    syncActive();
+    wrap.querySelectorAll(".mini-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        state.ear[key] = parseFn ? parseFn(pill.dataset.val) : pill.dataset.val;
+        saveState();
+        syncActive();
+      });
+    });
+  }
+
+  bindEarSettingPills("earQRepPills", "qRepeats", null);
+  bindEarSettingPills("earARepPills", "aRepeats", null);
+  bindEarSettingPills("earZhPills", "speakZh", (v) => v === "1");
+  bindEarSettingPills("earPausePills", "pauseMs", null);
+  bindEarSettingPills("earLoopPills", "loopMode", null);
+  // Normalize numeric settings cleanly
+  state.ear.qRepeats = Number(state.ear.qRepeats);
+  state.ear.aRepeats = Number(state.ear.aRepeats) || 2;
+  state.ear.pauseMs = Number(state.ear.pauseMs) || 1500;
+
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler("play", () => {
+        if (!earPlaying) startEarPlaybackFromCurrent();
+      });
+      navigator.mediaSession.setActionHandler("pause", () => stopPlayback(false));
+      navigator.mediaSession.setActionHandler("previoustrack", () => {
+        document.getElementById("earPrevBtn").click();
+      });
+      navigator.mediaSession.setActionHandler("nexttrack", () => {
+        document.getElementById("earNextBtn").click();
+      });
+    } catch {}
+  }
 
   // =========================================================
   // TAB 1: FLASHCARDS
@@ -919,7 +1328,10 @@
 
   // Boot
   renderStatsHeader();
+  renderEarCategoryChips();
+  renderEarView();
   renderDeckChips();
   renderFlashCard();
+  stopFlashTimer(); // flash tab starts hidden; timer runs only when user opens 闪卡
   renderListenCard();
 })();

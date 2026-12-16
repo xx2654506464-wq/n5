@@ -591,8 +591,125 @@ html, body {
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   z-index: 60;
+}
+
+/* Ear-Training Lock-Screen Player Styles */
+.ear-player-card {
+  border-color: #2c4a6e;
+  background: linear-gradient(180deg, #182135 0%, #151b29 100%);
+}
+
+.ear-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ear-phase-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(103, 232, 249, 0.16);
+  color: var(--cyan);
+  border: 1px solid rgba(103, 232, 249, 0.35);
+}
+
+.ear-playing .ear-phase-pill {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.ear-settings-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 13px;
+  margin-top: 10px;
+}
+
+.ear-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(44, 55, 82, 0.5);
+}
+
+.ear-setting-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.ear-setting-lbl {
+  font-size: 13px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.ear-track-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ear-track-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ear-track-item.active {
+  border-color: var(--cyan);
+  background: #1a2740;
+}
+
+.ear-track-num {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--cyan);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ear-track-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ear-track-q {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ear-track-zh {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.ear-lock-tip {
+  font-size: 11.5px;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: 9px;
+  padding: 7px 10px;
+  margin-top: 10px;
 }
 
 .nav-item {
