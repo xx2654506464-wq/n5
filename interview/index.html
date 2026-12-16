@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0e121c" />
+  <title>东川 N5 面试条件反射特训（马颖轩定制）</title>
+  <link rel="stylesheet" href="./style.css?v=1" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Sticky Bar -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-title">🎙️ 东川 N5 面试条件反射训练</div>
+        <div class="brand-sub" id="streakSub">马颖轩定制 · 今日已练 0 题</div>
+      </div>
+      <div class="speed-group" aria-label="日语语速">
+        <button class="speed-btn" data-rate="0.75">0.75x</button>
+        <button class="speed-btn active" data-rate="0.9">0.9x</button>
+        <button class="speed-btn" data-rate="1.0">1.0x</button>
+      </div>
+    </header>
+
+    <!-- TTS fallback banner (shown only if browser blocks SpeechSynthesis) -->
+    <div id="ttsBanner" class="tts-banner hidden">
+      <span>⚠️ 当前内置浏览器可能禁用了日语语音，建议点右上角菜单选择「在浏览器（Safari/Chrome）中打开」获得真人读音。</span>
+      <button id="dismissBannerBtn" type="button">知道了</button>
+    </div>
+
+    <!-- Tab 1: 闪卡特训 -->
+    <section id="tab-flash" class="tab-panel">
+      <div class="chip-row" id="flashDeckChips"></div>
+      <div class="sub-bar">
+        <div class="timer-pills" id="timerModePills">
+          <button class="mini-pill" data-sec="2">⚡ 2秒限时</button>
+          <button class="mini-pill active" data-sec="3">⏱️ 3秒限时</button>
+          <button class="mini-pill" data-sec="0">∞ 不限时</button>
+        </div>
+        <span class="progress-txt" id="flashCounter">1 / 30</span>
+      </div>
+      <div class="countdown-wrap" id="flashCountdownWrap">
+        <div class="countdown-bar" id="flashCountdownBar"></div>
+      </div>
+
+      <div class="card flash-card" id="flashCard">
+        <span class="card-tag" id="flashDeckTag">🔤 易混假名</span>
+        <span class="timer-badge" id="flashTimerBadge">3.0s</span>
+        <div class="flash-front" id="flashFront">ぬ</div>
+        <div class="flash-hint" id="flashTapHint">看词立刻读出声 · 点卡片翻转揭晓</div>
+        <div class="flash-back hidden" id="flashBack">
+          <div class="flash-reading" id="flashReading">nu</div>
+          <div class="flash-meaning" id="flashMeaning">像“奴”，尾巴打圈</div>
+          <div class="flash-note" id="flashNote"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-cyan" id="flashSpeakBtn" type="button">🔊 听发音</button>
+        <button class="btn btn-primary" id="flashFlipBtn" type="button">👀 看答案</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-red" id="flashMissBtn" type="button">🔁 卡壳了（记入错题）</button>
+        <button class="btn btn-green" id="flashPassBtn" type="button">✅ 秒读过关</button>
+      </div>
+    </section>
+
+    <!-- Tab 2: 盲听换壳特训 -->
+    <section id="tab-listen" class="tab-panel hidden">
+      <div class="chip-row" id="listenCatChips">
+        <button class="chip active" data-cat="all">🎯 全部变式</button>
+        <button class="chip" data-cat="tense">⏰ 时态秒切</button>
+        <button class="chip" data-cat="people">👨‍👩‍👦 人物切换</button>
+        <button class="chip" data-cat="life">🚲 生活细节</button>
+        <button class="chip" data-cat="plan">🎓 留学升学</button>
+        <button class="chip" data-cat="random">🎲 随机指令</button>
+      </div>
+
+      <div class="sub-bar">
+        <button class="mini-pill" id="listenShuffleBtn" type="button">🔀 随机下一题</button>
+        <span class="progress-txt" id="listenCounter">1 / 52</span>
+      </div>
+
+      <div class="card">
+        <div class="blind-box" id="listenBlindBox">
+          <div class="blind-status" id="listenStatus">🎧 盲听模式：先点下方播放，抓关键词直接张口答</div>
+          <div class="blind-tip">别依赖字幕！先用耳朵听清楚时间、人物和疑问词</div>
+        </div>
+
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn btn-primary" id="listenPlayBtn" type="button">🔊 听考官提问</button>
+          <button class="btn btn-cyan" id="listenSlowBtn" type="button">🐢 0.7x 慢速</button>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-amber btn-sm" id="listenShowQBtn" type="button">👀 看考官原话</button>
+          <button class="btn btn-sm" id="listenShowHintBtn" type="button">🏷️ 给一点提示</button>
+        </div>
+
+        <div id="listenHintBox" class="hint-badge hidden"></div>
+
+        <div id="listenQBox" class="reveal-box hidden">
+          <div class="reveal-label">考官提问原话（大字平假名 + 上标汉字）</div>
+          <div class="jp-ruby-line" id="listenQRuby"></div>
+          <div class="zh-sub" id="listenQZh"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="listenShowAnsBtn" type="button">💡 揭晓 N5 参考回答 + 范读</button>
+        </div>
+
+        <div id="listenAnsBox" class="reveal-box hidden">
+          <div class="reveal-label">最简 N5 参考回答（照着跟读 2 遍）</div>
+          <div class="jp-ruby-line" id="listenAnsRuby"></div>
+          <div class="zh-sub" id="listenAnsZh"></div>
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn btn-cyan btn-sm" id="listenSpeakAnsBtn" type="button">🔊 慢顿示范朗读</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-red" id="listenMissBtn" type="button">🔁 卡壳/听错（加入错题）</button>
+          <button class="btn btn-green" id="listenPassBtn" type="button">✅ 秒答过关</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 全真10分钟模拟面试 -->
+    <section id="tab-mock" class="tab-panel hidden">
+      <div id="mockIntroView" class="card exam-intro">
+        <h2>🎓 东川校长 10 分钟模拟面试</h2>
+        <p style="color:#9fb0cc;font-size:13.5px;margin:0;">
+          完全还原正式终面节奏：<b>全盲听</b> + <b>限时张口</b> + <b>日语变式</b> + <b>认词朗读</b> + <b>中文深挖升学</b>
+        </p>
+        <ul class="exam-list">
+          <li><b>第 1 题：</b>开场打招呼 &amp; 日语自我介绍</li>
+          <li><b>第 2～5 题：</b>盲听 4 道随机 N5 变式提问（含时态/人物/升学）</li>
+          <li><b>第 6～7 题：</b>2 个极速认读词（片假名/数字日期/核心汉字）</li>
+          <li><b>第 8～10 题：</b>3 道校长中文深挖题（东川 / 室兰工大 / 重修 / 经费）</li>
+        </ul>
+        <button class="btn btn-primary" id="mockStartBtn" type="button" style="width:100%;">▶ 开始全真模拟面试</button>
+      </div>
+
+      <div id="mockRunView" class="card hidden">
+        <div class="exam-header">
+          <span class="step-pill" id="mockStepPill">第 1 / 10 题</span>
+          <span class="clock-pill" id="mockClockPill">⏱ 00:00</span>
+        </div>
+        <div id="mockBody"></div>
+      </div>
+
+      <div id="mockResultView" class="card hidden"></div>
+    </section>
+
+    <!-- Tab 4: 错题本与统计 -->
+    <section id="tab-mistakes" class="tab-panel hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num" id="statStreak">0</div>
+          <div class="stat-lbl">连续打卡天</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statToday">0</div>
+          <div class="stat-lbl">今日练题数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statMistakeCount">0</div>
+          <div class="stat-lbl">待消灭错题</div>
+        </div>
+      </div>
+
+      <div class="sub-bar" style="margin-top:4px;">
+        <span style="font-size:14px;font-weight:700;">🔥 考前重点清零错题本</span>
+        <button class="mini-pill" id="clearMistakesBtn" type="button">清空已掌握</button>
+      </div>
+      <div id="mistakesList"></div>
+    </section>
+  </div>
+
+  <!-- Fixed Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="flash" type="button">
+      <span class="ico">⚡</span>
+      <span>闪卡</span>
+    </button>
+    <button class="nav-item" data-tab="listen" type="button">
+      <span class="ico">🎯</span>
+      <span>盲听</span>
+    </button>
+    <button class="nav-item" data-tab="mock" type="button">
+      <span class="ico">🎓</span>
+      <span>模考</span>
+    </button>
+    <button class="nav-item" data-tab="mistakes" type="button">
+      <span class="ico">🔥</span>
+      <span>错题</span>
+      <span class="nav-badge hidden" id="navMistakeBadge">0</span>
+    </button>
+  </nav>
+
+  <script src="./data.js?v=1"></script>
+  <script src="./app.js?v=1"></script>
+</body>
+</html>
