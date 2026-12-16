@@ -93,7 +93,17 @@
     return out;
   }
 
-  // --- Mobile Japanese TTS Engine ---
+  // --- Studio MP3 Audio Pack Engine (with Range fetch + local cache + fallback) ---
+  const AUDIO_MAP = window.INTERVIEW_AUDIO_MAP || {};
+  const PACK_URL = "./audio-pack.bin?v=2";
+  const blobUrlCache = new Map();
+  const pendingSliceLoads = new Map();
+  let fullPackPromise = null;
+  const mainAudio = new Audio();
+  mainAudio.preload = "auto";
+  mainAudio.playsInline = true;
+  let activePlayToken = 0;
+
   let jaVoice = null;
   let bannerDismissed = false;
 
@@ -123,7 +133,59 @@
     }
   }
 
-  function speakJa(text, rateOverride) {
+  function loadFullPack() {
+    if (fullPackPromise) return fullPackPromise;
+    fullPackPromise = fetch(PACK_URL).then((res) => {
+      if (!res.ok) throw new Error("pack fetch failed");
+      return res.arrayBuffer();
+    });
+    return fullPackPromise;
+  }
+
+  function loadAudioSliceUrl(key) {
+    const entry = AUDIO_MAP[key];
+    if (!entry || !window.location.protocol.startsWith("http")) return Promise.resolve(null);
+    if (blobUrlCache.has(key)) return Promise.resolve(blobUrlCache.get(key));
+    if (pendingSliceLoads.has(key)) return pendingSliceLoads.get(key);
+
+    const [offset, length] = entry;
+    const end = offset + length - 1;
+    const p = (fullPackPromise
+      ? fullPackPromise.then((buf) => buf.slice(offset, offset + length))
+      : fetch(PACK_URL, { headers: { Range: `bytes=${offset}-${end}` } }).then(async (res) => {
+          if (res.status === 206) {
+            return await res.arrayBuffer();
+          }
+          if (res.ok) {
+            const fullBuf = await res.arrayBuffer();
+            fullPackPromise = Promise.resolve(fullBuf);
+            return fullBuf.slice(offset, offset + length);
+          }
+          return null;
+        })
+    )
+      .then((sliceBuf) => {
+        if (!sliceBuf || !sliceBuf.byteLength) return null;
+        const url = URL.createObjectURL(new Blob([sliceBuf], { type: "audio/mpeg" }));
+        blobUrlCache.set(key, url);
+        return url;
+      })
+      .catch(() => null)
+      .finally(() => {
+        pendingSliceLoads.delete(key);
+      });
+
+    pendingSliceLoads.set(key, p);
+    return p;
+  }
+
+  function prefetchAudioKey(key) {
+    if (key && AUDIO_MAP[key] && !blobUrlCache.has(key)) {
+      loadAudioSliceUrl(key);
+    }
+  }
+
+  function speakFallbackTTS(text, rateOverride) {
     const clean = String(text || "").replace(/[()（）]/g, "").trim();
     if (!clean) return;
     if (!("speechSynthesis" in window)) {
@@ -147,6 +209,52 @@
     } catch (_) {
       if (!bannerDismissed) document.getElementById("ttsBanner").classList.remove("hidden");
     }
+  }
+
+  function stopPlayback() {
+    activePlayToken += 1;
+    try {
+      mainAudio.pause();
+      mainAudio.currentTime = 0;
+    } catch (_) {}
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+  }
+
+  function playAudioKey(audioKey, fallbackText, rateOverride) {
+    stopPlayback();
+    const myToken = activePlayToken;
+    const rate = rateOverride || state.rate || 0.9;
+
+    if (!audioKey || !AUDIO_MAP[audioKey] || !window.location.protocol.startsWith("http")) {
+      speakFallbackTTS(fallbackText, rate);
+      return;
+    }
+
+    const playBlobUrl = (blobUrl) => {
+      if (activePlayToken !== myToken) return;
+      mainAudio.src = blobUrl;
+      mainAudio.playbackRate = rate;
+      const pr = mainAudio.play();
+      if (pr && typeof pr.catch === "function") {
+        pr.catch(() => {
+          if (activePlayToken === myToken) speakFallbackTTS(fallbackText, rate);
+        });
+      }
+    };
+
+    const cached = blobUrlCache.get(audioKey);
+    if (cached) {
+      playBlobUrl(cached);
+      return;
+    }
+
+    loadAudioSliceUrl(audioKey).then((blobUrl) => {
+      if (activePlayToken !== myToken) return;
+      if (blobUrl) playBlobUrl(blobUrl);
+      else speakFallbackTTS(fallbackText, rate);
+    });
   }
 
   function shuffleArr(arr) {
@@ -297,6 +405,8 @@
     document.getElementById("flashNote").textContent = card.note || "";
     document.getElementById("flashBack").classList.add("hidden");
     document.getElementById("flashTapHint").textContent = "看词立刻读出声 · 点卡片翻转揭晓";
+    prefetchAudioKey(`fc:${card.id}`);
+    if (flashIdx + 1 < flashQueue.length) prefetchAudioKey(`fc:${flashQueue[flashIdx + 1].id}`);
     startFlashTimer();
   }
 
@@ -311,13 +421,15 @@
   });
 
   document.getElementById("flashCard").addEventListener("click", () => {
+    const card = flashQueue[flashIdx];
     if (!flashFlipped) revealFlashCard(false);
-    else speakJa(flashQueue[flashIdx].tts);
+    else playAudioKey(`fc:${card.id}`, card.tts);
   });
 
   document.getElementById("flashFlipBtn").addEventListener("click", () => revealFlashCard(false));
   document.getElementById("flashSpeakBtn").addEventListener("click", () => {
-    speakJa(flashQueue[flashIdx].tts);
+    const card = flashQueue[flashIdx];
+    playAudioKey(`fc:${card.id}`, card.tts);
   });
 
   document.getElementById("flashPassBtn").addEventListener("click", () => {
@@ -376,6 +488,8 @@
     document.getElementById("listenAnsBox").classList.add("hidden");
     document.getElementById("listenAnsRuby").innerHTML = renderRuby(item.ans_jp);
     document.getElementById("listenAnsZh").textContent = item.ans_zh;
+    prefetchAudioKey(`lq:${item.id}`);
+    prefetchAudioKey(`la:${item.id}`);
   }
 
   document.querySelectorAll("#listenCatChips .chip").forEach((ch) => {
@@ -392,13 +506,13 @@
   document.getElementById("listenPlayBtn").addEventListener("click", () => {
     const item = listenQueue[listenIdx];
     document.getElementById("listenStatus").textContent = "🔊 正在播放考官提问… 听完直接开口用日语回答！";
-    speakJa(item.jp);
+    playAudioKey(`lq:${item.id}`, item.jp);
   });
 
   document.getElementById("listenSlowBtn").addEventListener("click", () => {
     const item = listenQueue[listenIdx];
     document.getElementById("listenStatus").textContent = "🐢 正在慢速重播…";
-    speakJa(item.jp, 0.72);
+    playAudioKey(`lq:${item.id}`, item.jp, 0.72);
   });
 
   document.getElementById("listenShowQBtn").addEventListener("click", () => {
@@ -413,12 +527,12 @@
     const item = listenQueue[listenIdx];
     document.getElementById("listenQBox").classList.remove("hidden");
     document.getElementById("listenAnsBox").classList.remove("hidden");
-    speakJa(item.ans_tts || item.ans_jp);
+    playAudioKey(`la:${item.id}`, item.ans_tts || item.ans_jp);
   });
 
   document.getElementById("listenSpeakAnsBtn").addEventListener("click", () => {
     const item = listenQueue[listenIdx];
-    speakJa(item.ans_tts || item.ans_jp, 0.85);
+    playAudioKey(`la:${item.id}`, item.ans_tts || item.ans_jp, 0.85);
   });
 
   document.getElementById("listenShuffleBtn").addEventListener("click", () => {
@@ -464,6 +578,8 @@
     const intro = {
       kind: "jp",
       label: "开场 & 自我介绍",
+      qAudioKey: "mock:intro_q",
+      aAudioKey: "mock:intro_a",
       jp: "はじめまして。自己紹介をお願いします。",
       jp_ruby: "はじめまして。自己紹介(じこしょうかい)を お願(ねが)いします。",
       zh: "初次见面，请做一下自我介绍。",
@@ -481,6 +597,8 @@
       kind: "jp",
       label: "盲听变式提问",
       srcId: d.id,
+      qAudioKey: `lq:${d.id}`,
+      aAudioKey: `la:${d.id}`,
       jp: d.jp,
       jp_ruby: d.jp_ruby,
       zh: d.zh,
@@ -496,6 +614,7 @@
       kind: "word",
       label: "现场认读词汇",
       srcId: c.id,
+      audioKey: `fc:${c.id}`,
       deck: c.deck,
       front: c.front,
       reading: c.reading,
@@ -564,12 +683,12 @@
           <button class="btn btn-green" id="mkPass" type="button">✅ 顺畅答出</button>
         </div>
       `;
-      document.getElementById("mkPlayQ").addEventListener("click", () => speakJa(step.jp));
+      document.getElementById("mkPlayQ").addEventListener("click", () => playAudioKey(step.qAudioKey, step.jp));
       document.getElementById("mkRevealQ").addEventListener("click", () => {
         document.getElementById("mkRevealWrap").classList.remove("hidden");
       });
-      document.getElementById("mkPlayAns").addEventListener("click", () => speakJa(step.ans_tts || step.ans_jp));
-      speakJa(step.jp);
+      document.getElementById("mkPlayAns").addEventListener("click", () => playAudioKey(step.aAudioKey, step.ans_tts || step.ans_jp));
+      playAudioKey(step.qAudioKey, step.jp);
     } else if (step.kind === "word") {
       body.innerHTML = `
         <div class="card flash-card" style="box-shadow:none;min-height:175px;cursor:default;">
@@ -593,7 +712,7 @@
       document.getElementById("mkRevealWord").addEventListener("click", () => {
         document.getElementById("mkWordBack").classList.remove("hidden");
       });
-      document.getElementById("mkPlayWord").addEventListener("click", () => speakJa(step.tts));
+      document.getElementById("mkPlayWord").addEventListener("click", () => playAudioKey(step.audioKey, step.tts));
     } else {
       body.innerHTML = `
         <div class="cn-q-box">🇨🇳 ${escapeHtml(step.q)}</div>
@@ -710,6 +829,7 @@
       const card = deck && deck.cards.find((c) => c.id === entry.itemId);
       if (!card) return null;
       return {
+        audioKey: `fc:${card.id}`,
         title: `${card.front}  →  ${card.reading}`,
         sub: `${card.meaning}${card.note ? " ｜ " + card.note : ""}`,
         tts: card.tts
@@ -718,6 +838,8 @@
     const item = window.LISTEN_DRILLS.find((d) => d.id === entry.itemId);
     if (!item) return null;
     return {
+      qAudioKey: `lq:${item.id}`,
+      aAudioKey: `la:${item.id}`,
       titleHtml: renderRuby(item.jp_ruby),
       sub: `考官问：${item.zh}`,
       ansHtml: renderRuby(item.ans_jp),
@@ -750,7 +872,7 @@
               </div>
               <div class="zh-sub" style="margin-top:4px;">${escapeHtml(info.sub)}</div>
               <div class="btn-row" style="margin-top:8px;">
-                <button class="btn btn-cyan btn-sm mk-speak" data-tts="${escapeHtml(info.tts)}" type="button">🔊 听发音</button>
+                <button class="btn btn-cyan btn-sm mk-speak" data-akey="${escapeHtml(info.audioKey)}" data-tts="${escapeHtml(info.tts)}" type="button">🔊 听发音</button>
                 <button class="btn btn-green btn-sm mk-clear" data-mk="${escapeHtml(mk)}" type="button">✅ 已掌握移出</button>
               </div>
             </div>
@@ -768,8 +890,8 @@
               <div class="zh-sub">${escapeHtml(info.ansSub)}</div>
             </div>
             <div class="btn-row" style="margin-top:8px;">
-              <button class="btn btn-primary btn-sm mk-speak" data-tts="${escapeHtml(info.ttsQ)}" type="button">🔊 听问句</button>
-              <button class="btn btn-cyan btn-sm mk-speak" data-tts="${escapeHtml(info.ttsAns)}" type="button">🔊 听回答</button>
+              <button class="btn btn-primary btn-sm mk-speak" data-akey="${escapeHtml(info.qAudioKey)}" data-tts="${escapeHtml(info.ttsQ)}" type="button">🔊 听问句</button>
+              <button class="btn btn-cyan btn-sm mk-speak" data-akey="${escapeHtml(info.aAudioKey)}" data-tts="${escapeHtml(info.ttsAns)}" type="button">🔊 听回答</button>
               <button class="btn btn-green btn-sm mk-clear" data-mk="${escapeHtml(mk)}" type="button">✅ 移出</button>
             </div>
           </div>
@@ -778,7 +900,7 @@
       .join("");
 
     list.querySelectorAll(".mk-speak").forEach((btn) => {
-      btn.addEventListener("click", () => speakJa(btn.dataset.tts));
+      btn.addEventListener("click", () => playAudioKey(btn.dataset.akey, btn.dataset.tts));
     });
     list.querySelectorAll(".mk-clear").forEach((btn) => {
       btn.addEventListener("click", () => {
