@@ -166,7 +166,7 @@
   const EAR_AUDIO_MAP = window.EAR_AUDIO_MAP || {};
   const PACK_SPECS = {
     main: { map: AUDIO_MAP, url: "./audio-pack.bin?v=2", fullPromise: null },
-    ear: { map: EAR_AUDIO_MAP, url: "./ear-pack.bin?v=3", fullPromise: null }
+    ear: { map: EAR_AUDIO_MAP, url: "./ear-pack.bin?v=4", fullPromise: null }
   };
   const blobUrlCache = new Map();
   const pendingSliceLoads = new Map();
